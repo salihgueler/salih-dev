@@ -8,7 +8,7 @@ representations of the same public content.
 
 - Node.js 22.12 or newer
 - npm
-- AWS CLI and the `personal` profile for infrastructure work
+- AWS CLI and the `starter-home` profile for infrastructure work
 
 ## Getting started
 
@@ -75,19 +75,15 @@ See `docs/agent-readiness.md` for protocol details.
 
 The CDK application in `infra/` defines two stacks:
 
-- `SalihDevState`: retained, versioned content storage and the Route 53 zone.
-- `SalihDevDelivery`: private website storage, CloudFront, ACM, Route 53 aliases,
-  CodeBuild publication, daily DEV synchronization, alarms, and analytics.
+- `SalihDevState`: retained, private, versioned content storage.
+- `SalihDevDelivery`: private website storage, CloudFront with its generated
+  hostname, CodeBuild publication on small Linux compute, daily DEV
+  synchronization, and alarms.
 
-Analytics use privacy-filtered CloudFront standard logs v2 in a retained
-90-day S3 bucket, a projected Glue table, an Athena workgroup, and three saved
-queries. The selected fields exclude IP addresses, cookies, query strings, user
-agents, full referrers, and browser identifiers.
-
-Operational monitoring uses default CloudFront 4xx/5xx metrics and a lightweight
-15-minute EventBridge/Lambda homepage status-and-title check. It deliberately
-avoids a browser canary and paid CloudFront additional metrics. The likely total
-site cost is about $0.65/month while common account allowances remain available.
+Operational monitoring uses CodeBuild logs and alarms plus a lightweight
+15-minute EventBridge/Lambda homepage status-and-title check in `eu-north-1`.
+The deployment deliberately omits request logs, browser analytics, cross-Region
+CloudFront alarms, a browser canary, and paid CloudFront additional metrics.
 
 ## Validation and deployment
 
@@ -105,13 +101,14 @@ npm test
 npm run synth
 ```
 
-Production deployment uses the authenticated `personal` AWS CLI profile in
-`us-east-1`. Always verify `aws sts get-caller-identity --profile personal` and
-run a no-change-set CDK diff before requesting explicit deployment approval.
-Never change Squarespace nameservers as part of an infrastructure deployment.
+Production deployment uses the authenticated `starter-home` AWS CLI profile in
+its selected Region, `eu-north-1`. Always verify
+`aws sts get-caller-identity --profile starter-home` and run a no-change-set CDK
+diff before requesting explicit deployment approval. The deployment does not
+create or modify DNS, Route 53, ACM, or registrar resources.
 
-Detailed sequencing, ACM validation, DNS cutover, analytics queries, monitoring,
-and rollback instructions are maintained in:
+Detailed sequencing, publication, monitoring, and rollback instructions are
+maintained in:
 
 - [`DEPLOY.md`](DEPLOY.md)
 - [`docs/aws-migration.md`](docs/aws-migration.md)

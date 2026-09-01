@@ -8,21 +8,14 @@ import { SalihDevStateStack } from "../lib/state-stack";
 
 const app = new App();
 const domainName = app.node.tryGetContext("domainName") as string;
-const region = process.env.CDK_DEFAULT_REGION ?? "us-east-1";
-
-if (region !== "us-east-1") {
-  throw new Error(
-    "Deploy salih.dev in us-east-1 because CloudFront requires its ACM certificate there.",
-  );
-}
+const selectedRegion = app.node.tryGetContext("selectedRegion") as string;
 
 const env = {
   account: process.env.CDK_DEFAULT_ACCOUNT,
-  region,
+  region: selectedRegion,
 };
 
 const state = new SalihDevStateStack(app, "SalihDevState", {
-  domainName,
   env,
   terminationProtection: true,
 });
@@ -31,7 +24,6 @@ const delivery = new SalihDevDeliveryStack(app, "SalihDevDelivery", {
   contentBucket: state.contentBucket,
   domainName,
   env,
-  hostedZone: state.hostedZone,
   terminationProtection: true,
 });
 delivery.addStackDependency(state);

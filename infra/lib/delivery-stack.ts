@@ -3,11 +3,11 @@ import * as path from "node:path";
 import {
   CfnOutput,
   Duration,
+  IgnoreMode,
   RemovalPolicy,
   Stack,
   type StackProps,
 } from "aws-cdk-lib";
-import * as acm from "aws-cdk-lib/aws-certificatemanager";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
@@ -15,8 +15,6 @@ import * as actions from "aws-cdk-lib/aws-cloudwatch-actions";
 import * as codebuild from "aws-cdk-lib/aws-codebuild";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as logs from "aws-cdk-lib/aws-logs";
-import * as route53 from "aws-cdk-lib/aws-route53";
-import * as targets from "aws-cdk-lib/aws-route53-targets";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as s3assets from "aws-cdk-lib/aws-s3-assets";
 import * as scheduler from "aws-cdk-lib/aws-scheduler";
@@ -26,7 +24,6 @@ import * as sqs from "aws-cdk-lib/aws-sqs";
 import { NagSuppressions } from "cdk-nag";
 import type { Construct } from "constructs";
 
-import { Analytics } from "./analytics";
 import {
   viewerRequestCode,
   viewerResponseCode,
@@ -36,7 +33,6 @@ import { Monitoring } from "./monitoring";
 export interface SalihDevDeliveryStackProps extends StackProps {
   readonly contentBucket: s3.IBucket;
   readonly domainName: string;
-  readonly hostedZone: route53.IHostedZone;
 }
 
 export class SalihDevDeliveryStack extends Stack {
@@ -59,12 +55,6 @@ export class SalihDevDeliveryStack extends Stack {
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
       removalPolicy: RemovalPolicy.RETAIN,
       versioned: true,
-    });
-
-    const certificate = new acm.Certificate(this, "Certificate", {
-      domainName: props.domainName,
-      subjectAlternativeNames: [`www.${props.domainName}`],
-      validation: acm.CertificateValidation.fromDns(props.hostedZone),
     });
 
     const requestFunction = new cloudfront.Function(this, "ViewerRequest", {
@@ -118,7 +108,6 @@ export class SalihDevDeliveryStack extends Stack {
     );
 
     const distribution = new cloudfront.Distribution(this, "Distribution", {
-      certificate,
       defaultBehavior: {
         allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
@@ -140,7 +129,6 @@ export class SalihDevDeliveryStack extends Stack {
         viewerProtocolPolicy:
           cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
       },
-      domainNames: [props.domainName, `www.${props.domainName}`],
       enableIpv6: true,
       errorResponses: [
         {
@@ -157,40 +145,29 @@ export class SalihDevDeliveryStack extends Stack {
         },
       ],
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
-      minimumProtocolVersion:
-        cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
     });
 
-    new Analytics(this, { distribution });
-
-    for (const recordName of [props.domainName, `www.${props.domainName}`]) {
-      new route53.ARecord(this, `Ipv4Alias${recordName}`, {
-        recordName,
-        target: route53.RecordTarget.fromAlias(
-          new targets.CloudFrontTarget(distribution),
-        ),
-        zone: props.hostedZone,
-      });
-      new route53.AaaaRecord(this, `Ipv6Alias${recordName}`, {
-        recordName,
-        target: route53.RecordTarget.fromAlias(
-          new targets.CloudFrontTarget(distribution),
-        ),
-        zone: props.hostedZone,
-      });
-    }
-
     const source = new s3assets.Asset(this, "ApplicationSource", {
       exclude: [
+        ".DS_Store",
+        "**/.DS_Store",
+        ".astro",
         ".astro/**",
+        ".cache",
         ".cache/**",
+        ".git",
         ".git/**",
+        "dist",
         "dist/**",
+        "infra/cdk.out",
         "infra/cdk.out/**",
+        "infra/node_modules",
         "infra/node_modules/**",
+        "node_modules",
         "node_modules/**",
       ],
+      ignoreMode: IgnoreMode.GLOB,
       path: path.resolve(__dirname, "../.."),
     });
     const buildLogGroup = new logs.LogGroup(this, "BuildLogGroup", {
@@ -242,9 +219,8 @@ export class SalihDevDeliveryStack extends Stack {
       }),
       concurrentBuildLimit: 1,
       environment: {
-        buildImage:
-          codebuild.LinuxLambdaBuildImage.AMAZON_LINUX_2023_NODE_22,
-        computeType: codebuild.ComputeType.LAMBDA_1GB,
+        buildImage: codebuild.LinuxBuildImage.STANDARD_7_0,
+        computeType: codebuild.ComputeType.SMALL,
       },
       environmentVariables: {
         CONTENT_BUCKET: {
@@ -327,9 +303,7 @@ export class SalihDevDeliveryStack extends Stack {
     // --- Operational monitoring: CloudFront errors and scheduled homepage check ---
     new Monitoring(this, {
       alarmTopic,
-      distribution,
-      distributionId: distribution.distributionId,
-      domainName: props.domainName,
+      endpointHost: distribution.distributionDomainName,
     });
 
     NagSuppressions.addResourceSuppressions(siteBucket, [
@@ -353,7 +327,12 @@ export class SalihDevDeliveryStack extends Stack {
       {
         id: "AwsSolutions-CFR3",
         reason:
-          "CloudFront standard metrics are sufficient for this low-traffic public site. Request logs are omitted to minimize retained visitor data and cost.",
+          "Request logs are omitted to minimize retained visitor data and avoid cross-Region log-delivery resources. The selected-Region homepage checker provides availability monitoring.",
+      },
+      {
+        id: "AwsSolutions-CFR4",
+        reason:
+          "CloudFront does not support a custom minimum TLS policy with its generated hostname and default certificate. ACM and custom-domain resources are intentionally outside this deployment.",
       },
     ]);
     NagSuppressions.addResourceSuppressions(

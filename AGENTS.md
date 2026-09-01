@@ -52,8 +52,8 @@ must continue to pass.
 
 ## Privacy and observability
 
-CloudFront analytics must remain aggregate and privacy-first. Do not add these
-fields to standard logging:
+Do not enable CloudFront request logging or browser analytics. Observability
+must remain aggregate and privacy-first. Do not collect:
 
 - client IP or forwarded IP
 - cookies
@@ -62,22 +62,22 @@ fields to standard logging:
 - full referrer
 - browser or device identifiers
 
-Keep analytics storage private, TLS-only, SSE-S3 encrypted, and limited to the
-90-day lifecycle unless the user explicitly approves a policy change. Prefer
-service-default metrics and the scheduled Lambda homepage checker over paid
-CloudFront additional metrics or browser canaries.
+Prefer service-default metrics, short-retention service logs, and the scheduled
+Lambda homepage checker over paid CloudFront additional metrics or browser
+canaries.
 
 ## AWS deployment safety
 
-- Production uses the `personal` AWS CLI profile in `us-east-1`.
+- Production uses the `starter-home` AWS CLI profile in its selected Region,
+  `eu-north-1`.
 - Verify the account before every deployment with
-  `aws sts get-caller-identity --profile personal`.
-- Run CDK diff with `--profile personal --strict --no-change-set` first.
+  `aws sts get-caller-identity --profile starter-home`.
+- Run CDK diff with `--profile starter-home --strict --no-change-set` first.
 - Deploy `SalihDevState` before `SalihDevDelivery`.
 - Deployment creates billable resources and requires explicit user approval.
-- DNS cutover is a separate high-risk action. Never change Squarespace
-  nameservers without separate explicit approval and a complete DNS inventory.
-- Retained state and analytics buckets may survive stack deletion; do not delete
+- This deployment uses the CloudFront-provided hostname. Do not create or
+  modify ACM, Route 53, registrar, or DNS resources.
+- Retained state and website buckets may survive stack deletion; do not delete
   production resources or disable retention protections without approval.
 
 ## Git

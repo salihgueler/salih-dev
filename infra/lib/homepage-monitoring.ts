@@ -23,7 +23,7 @@ export interface HomepageMonitoring {
 
 export function createHomepageMonitoring(
   scope: Construct,
-  domainName: string,
+  endpointHost: string,
   alarmTopic: sns.ITopic,
 ): HomepageMonitoring {
   const period = Duration.minutes(15);
@@ -35,9 +35,9 @@ export function createHomepageMonitoring(
     architecture: lambda.Architecture.ARM_64,
     code: lambda.Code.fromInline(HOMEPAGE_CHECK_CODE),
     description:
-      "Checks the salih.dev homepage status and title without a browser runtime.",
+      "Checks the deployed homepage status and title without a browser runtime.",
     environment: {
-      CHECK_URL: `https://${domainName}/`,
+      CHECK_URL: `https://${endpointHost}/`,
       EXPECTED_TITLE: "Salih",
     },
     handler: "index.handler",
@@ -47,7 +47,7 @@ export function createHomepageMonitoring(
     timeout: Duration.seconds(10),
   });
   const schedule = new events.Rule(scope, "HomepageCheckSchedule", {
-    description: "Runs the lightweight salih.dev homepage check.",
+    description: "Runs the lightweight deployed-homepage check.",
     schedule: events.Schedule.rate(period),
   });
   schedule.addTarget(new targets.LambdaFunction(check, { retryAttempts: 0 }));

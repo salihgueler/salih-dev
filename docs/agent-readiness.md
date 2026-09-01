@@ -10,19 +10,9 @@ The application exposes its locally verifiable readiness state at:
 ## DNS-AID
 
 DNS-AID remains marked unavailable because the discovery convention and TXT
-owner name have not been finalized. Route 53 infrastructure is managed in this
-repository, but DNS publication is intentionally separate from stack deployment.
-
-After domain cutover and confirmation of the current DNS-AID specification, add
-a TXT record to the Route 53 hosted zone that points agents to the readiness
-manifest:
-
-```text
-manifest=https://salih.dev/.well-known/agent-readiness.json
-```
-
-Confirm the owner name and version marker against the current DNS-AID
-specification before publishing; emerging discovery conventions may change.
+owner name have not been finalized. DNS and Route 53 are outside this
+deployment. Do not publish a DNS-AID record until the user separately requests
+domain work and the current specification has been confirmed.
 
 ## Hosting headers
 

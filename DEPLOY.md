@@ -1,7 +1,9 @@
 # Deploy salih.dev to AWS
 
-Deployment creates billable AWS resources and changes DNS only when the
-corresponding phase is explicitly approved.
+This runbook creates a fresh deployment in the `starter-home` AWS project. It
+uses the CloudFront-provided hostname and does not create or modify ACM,
+Route 53, registrar, or DNS resources. Deployment creates billable resources
+and requires explicit approval after the CDK diff.
 
 ## 1. Verify locally
 
@@ -19,171 +21,166 @@ npm test
 npm run synth
 ```
 
-## 2. Authenticate and bootstrap
+## 2. Authenticate and verify
 
-Production uses the `personal` AWS CLI profile and `us-east-1`, where CloudFront
-requires its ACM certificate. Authenticate in the user's terminal, then verify
-the identity before any CDK command:
-
-```sh
-aws login --profile personal
-export AWS_PROFILE=personal
-export CDK_DEFAULT_REGION=us-east-1
-aws sts get-caller-identity
-export CDK_DEFAULT_ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
-
-cd infra
-npx cdk bootstrap "aws://${CDK_DEFAULT_ACCOUNT}/${CDK_DEFAULT_REGION}"
-```
-
-Stop if the returned account is not the intended personal account. Run
-`npx cdk diff --strict --no-change-set` before every deployment. Diff is a
-read-only review step; deployment still requires separate explicit approval.
-
-## 3. Deploy retained state
+The project is locked to its selected Region, `eu-north-1`. Credentials from
+`aws login` expire after 12 hours; `--mcp` can renew them without browser
+interaction during its 90-day authorization period.
 
 ```sh
-cd infra
-npx cdk diff SalihDevState --strict --no-change-set
-npx cdk deploy SalihDevState --strict
+aws login --mcp --profile starter-home
+export AWS_PROFILE=starter-home
+export CDK_DEFAULT_REGION=eu-north-1
+aws sts get-caller-identity --profile starter-home
+export CDK_DEFAULT_ACCOUNT="$(
+  aws sts get-caller-identity \
+    --profile starter-home \
+    --query Account \
+    --output text
+)"
 ```
 
-Record `HostedZoneNameServers`, `HostedZoneId`, and `ContentBucketName`.
-Do not change Squarespace nameservers yet.
+Stop if the returned project is not the intended `starter-home` project. The
+CDK bootstrap version can be checked without making changes:
 
-## 4. Deploy delivery without DNS downtime
+```sh
+aws ssm get-parameter \
+  --profile starter-home \
+  --region eu-north-1 \
+  --name /cdk-bootstrap/hnb659fds/version \
+  --query Parameter.Value \
+  --output text
+```
 
-Start the delivery deployment:
+Bootstrap only if that parameter is absent or below the required version:
 
 ```sh
 cd infra
-npx cdk diff SalihDevDelivery --strict --no-change-set
-npx cdk deploy SalihDevDelivery --strict
+npx cdk bootstrap \
+  "aws://${CDK_DEFAULT_ACCOUNT}/${CDK_DEFAULT_REGION}" \
+  --profile starter-home
 ```
 
-While CloudFormation waits for certificate validation, locate the pending
-certificate:
+## 3. Review the fresh deployment
+
+Run a strict read-only diff before requesting deployment approval:
 
 ```sh
-aws acm list-certificates --region us-east-1
-aws acm describe-certificate \
-  --region us-east-1 \
-  --certificate-arn <certificate-arn> \
-  --query 'Certificate.DomainValidationOptions[].ResourceRecord'
+cd infra
+npx cdk diff SalihDevState SalihDevDelivery \
+  --profile starter-home \
+  --strict \
+  --no-change-set
 ```
 
-Add the returned validation CNAME to the current Squarespace DNS zone. Wait for
-the delivery deployment to finish.
+The diff must not contain ACM, Route 53, Athena, Glue, Lambda@Edge, or resources
+in a Region other than `eu-north-1`. CloudFront and CloudFront Functions are
+global resources.
 
-## 5. Run the initial publication
+## 4. Deploy retained state
 
-Use the `PublisherProjectName` stack output:
+After explicit approval:
 
 ```sh
-aws codebuild start-build --project-name <publisher-project-name>
-aws codebuild batch-get-builds --ids <build-id>
+cd infra
+npx cdk deploy SalihDevState \
+  --profile starter-home \
+  --strict
 ```
 
-Read build output from `/aws/codebuild/salih-dev-publisher`. Verify the
-CloudFront URL from the stack output before DNS cutover.
+Record `ContentBucketName`. The bucket is private, versioned, retained, and
+termination-protected.
 
-## 6. Cut over Squarespace DNS
-
-1. Export or inventory all current Squarespace DNS records.
-2. Copy MX, TXT, CAA, DKIM, verification, and non-web subdomain records into
-   Route 53.
-3. Do not overwrite the CDK-managed apex and `www` A/AAAA alias records.
-4. Compare both zones.
-5. Replace the domain's nameservers at Squarespace with
-   `HostedZoneNameServers`.
-6. Keep Squarespace as the registrar.
-
-Verify delegation and TLS:
+## 5. Deploy delivery
 
 ```sh
-dig NS salih.dev
-dig A salih.dev
-dig AAAA salih.dev
-curl -I https://salih.dev/
-curl -I https://www.salih.dev/
+cd infra
+npx cdk deploy SalihDevDelivery \
+  --profile starter-home \
+  --strict
 ```
 
-## 7. Verify agent readiness
+Record `CloudFrontUrl`, `DistributionId`, `PublisherProjectName`,
+`BuildAlarmTopicArn`, `OperationsDashboardName`,
+`HomepageCheckFunctionName`, and `HomepageCheckScheduleName`.
+
+## 6. Run the initial publication
+
+Use the `PublisherProjectName` output:
 
 ```sh
-curl -fsSI https://salih.dev/
-curl -fsSI -H 'Accept: text/markdown' https://salih.dev/
-curl -fsS -H 'Accept: text/markdown' https://salih.dev/about/ \
-  | diff - <(curl -fsS https://salih.dev/about.md)
-curl -fsSI https://salih.dev/llms.txt
-curl -fsSI https://salih.dev/llms-full.txt
-curl -fsSI https://salih.dev/api/catalog.json
-curl -fsSI https://salih.dev/api/openapi.json
-curl -fsSI https://salih.dev/.well-known/agent-readiness.json
-curl -fsSI https://salih.dev/.well-known/mcp/server-card.json
-curl -fsSI https://salih.dev/.well-known/skills/index.json
-curl -fsSI https://salih.dev/skills/read-salih-dev/SKILL.md
-curl -fsSI https://salih.dev/rss.xml
-curl -fsSI https://salih.dev/sitemap.xml
+BUILD_ID="$(
+  aws codebuild start-build \
+    --profile starter-home \
+    --region eu-north-1 \
+    --project-name <publisher-project-name> \
+    --query build.id \
+    --output text
+)"
+aws codebuild batch-get-builds \
+  --profile starter-home \
+  --region eu-north-1 \
+  --ids "$BUILD_ID"
 ```
 
-For negotiated HTML and Markdown routes, verify `Content-Signal`, `Link`, and
-`Vary: Accept` headers.
+The build must reach `SUCCEEDED`. Its log group is
+`/aws/codebuild/salih-dev-publisher`.
 
-## 8. Analytics and operations
+## 7. Verify the CloudFront endpoint
 
-CloudFront standard logs v2 arrive as privacy-filtered JSON in the retained
-`AnalyticsBucketName` bucket and expire after 90 days. The delivery excludes IP
-addresses, cookies, query strings, user agents, and full referrers. Use the
-`salih_dev_analytics` Glue database and `salih-dev-analytics` Athena workgroup.
-Three saved queries provide top content, daily traffic/errors, and edge p95
-performance.
-
-List or run the saved queries:
+Set `CLOUDFRONT_URL` to the `CloudFrontUrl` output:
 
 ```sh
-aws athena list-named-queries \
-  --work-group salih-dev-analytics \
-  --region us-east-1
-aws athena start-query-execution \
-  --query-string 'SELECT * FROM salih_dev_analytics.cloudfront_access_logs LIMIT 20' \
-  --query-execution-context Database=salih_dev_analytics \
-  --work-group salih-dev-analytics \
-  --region us-east-1
+export CLOUDFRONT_URL=https://<distribution>.cloudfront.net
+
+curl -fsSI "$CLOUDFRONT_URL/"
+curl -fsSI -H 'Accept: text/markdown' "$CLOUDFRONT_URL/"
+diff \
+  <(curl -fsS -H 'Accept: text/markdown' "$CLOUDFRONT_URL/about/") \
+  <(curl -fsS "$CLOUDFRONT_URL/about.md")
+curl -fsSI "$CLOUDFRONT_URL/llms.txt"
+curl -fsSI "$CLOUDFRONT_URL/llms-full.txt"
+curl -fsSI "$CLOUDFRONT_URL/api/catalog.json"
+curl -fsSI "$CLOUDFRONT_URL/api/openapi.json"
+curl -fsSI "$CLOUDFRONT_URL/.well-known/agent-readiness.json"
+curl -fsSI "$CLOUDFRONT_URL/.well-known/mcp/server-card.json"
+curl -fsSI "$CLOUDFRONT_URL/.well-known/skills/index.json"
+curl -fsSI "$CLOUDFRONT_URL/skills/read-salih-dev/SKILL.md"
+curl -fsSI "$CLOUDFRONT_URL/rss.xml"
+curl -fsSI "$CLOUDFRONT_URL/sitemap.xml"
 ```
 
-Open the `salih-dev-operations` CloudWatch dashboard for request volume, 4xx and
-5xx rates, homepage check invocations and errors, and p95 request duration. An
-EventBridge rule invokes the lightweight Lambda check every 15 minutes; it
-verifies the homepage HTTP status and title without a browser runtime. CloudFront
-and homepage-check alarms publish to `BuildAlarmTopicArn`; subscribe and confirm
-an email endpoint if notifications are wanted.
+Negotiated HTML and Markdown responses must include `Content-Signal`, `Link`,
+and `Vary: Accept`. Canonical links intentionally continue to identify
+`https://salih.dev`.
 
-Use the `HomepageCheckFunctionName` and `HomepageCheckScheduleName` stack outputs
-when inspecting the checker:
+## 8. Operations and rollback
+
+The `salih-dev-operations` dashboard contains selected-Region homepage-check
+metrics. EventBridge invokes the lightweight Lambda check every 15 minutes.
+Build and homepage-check alarms publish to `BuildAlarmTopicArn`.
 
 ```sh
 aws cloudwatch get-dashboard \
-  --dashboard-name salih-dev-operations \
-  --region us-east-1
+  --profile starter-home \
+  --region eu-north-1 \
+  --dashboard-name salih-dev-operations
 aws lambda get-function-configuration \
-  --function-name <homepage-check-function-name> \
-  --region us-east-1
+  --profile starter-home \
+  --region eu-north-1 \
+  --function-name <homepage-check-function-name>
 aws events describe-rule \
-  --name <homepage-check-schedule-name> \
-  --region us-east-1
+  --profile starter-home \
+  --region eu-north-1 \
+  --name <homepage-check-schedule-name>
 aws cloudwatch describe-alarms \
-  --alarm-name-prefix SalihDevDelivery \
-  --region us-east-1
+  --profile starter-home \
+  --region eu-north-1 \
+  --alarm-name-prefix SalihDevDelivery
 ```
 
-Manually rerun synchronization:
-
-```sh
-aws codebuild start-build --project-name <publisher-project-name>
-```
-
-Inspect the scheduler DLQ and CodeBuild logs when a publication alarm fires.
-Rollback site content by restoring a previous S3 object version or publishing
-a previously verified source revision. Route 53 and retained buckets remain
-protected; deleting a CDK stack does not delete retained content.
+Manually rerun synchronization with `aws codebuild start-build`. Inspect the
+scheduler DLQ and CodeBuild logs when publication fails. Roll back site content
+by restoring previous S3 object versions or publishing a previously verified
+source revision. The retained buckets survive stack deletion; never delete them
+or disable termination protection without explicit approval.

@@ -1,210 +1,146 @@
-# AWS migration plan
+# AWS deployment plan
 
 ## Architecture decision
 
 The site is deployed as a static Astro build because its pages are public,
 content changes at most daily, and no request-specific rendering is required.
-This avoids a permanently running server, container hosting, Lambda cold starts,
-and runtime Markdown processing.
+The target is the `starter-home` AWS project in its selected Region,
+`eu-north-1`.
 
 The architecture uses:
 
-- Amazon S3 for a private website origin.
-- Amazon CloudFront with origin access control for HTTPS delivery.
-- CloudFront Functions for clean URLs, the `www` redirect, and Markdown content
-  negotiation.
-- AWS Certificate Manager for the `salih.dev` and `www.salih.dev` certificate.
-- Amazon Route 53 for authoritative DNS. Squarespace remains the registrar.
-- A separate, private, versioned S3 bucket for normalized content, copied
+- Amazon S3 for a private, versioned website origin.
+- Amazon CloudFront with origin access control and its generated HTTPS hostname.
+- CloudFront Functions for clean URLs, Markdown negotiation, and representation
+  headers.
+- A separate, private, retained S3 bucket for normalized content, copied
   banners, and synchronization state.
-- AWS CodeBuild with Lambda compute for synchronization and static builds.
+- AWS CodeBuild with small on-demand Linux compute for synchronization and
+  static builds.
 - Amazon EventBridge Scheduler for the daily trigger.
 - Amazon SQS as the scheduler dead-letter queue.
-- CloudWatch and Amazon SNS for build, availability, and error-rate alarms,
-  plus an operations dashboard.
+- CloudWatch and Amazon SNS for build and availability alarms.
 - EventBridge and an arm64 Lambda function for a 15-minute homepage HTTP status
   and title check without a browser runtime.
-- CloudFront standard logging v2 to a dedicated encrypted S3 bucket with a
-  90-day lifecycle, a Glue table, an Athena workgroup, and saved queries. The
-  selected fields omit IP addresses, cookies, query strings, user agents, and
-  full referrers.
 
-This design has no container or server in the website serving path. CodeBuild
-uses short-lived AWS Lambda compute for build automation.
+All Regional resources are created in `eu-north-1`. CloudFront and CloudFront
+Functions are global. The deployment intentionally excludes ACM, Route 53,
+registrar changes, DNS records, Lambda@Edge, Athena, Glue, CloudFront request
+logging, and cross-Region CloudFront alarms.
+
+The private S3 origin remains protected by Block Public Access and is readable
+only through CloudFront origin access control. The serving path has no
+container, public bucket, or permanently running server.
 
 ## Daily DEV synchronization
 
-**Trigger:** EventBridge Scheduler invokes CodeBuild `StartBuild` every day at
-03:15 UTC. Scheduler uses at-least-once delivery, retries twice for up to one
-hour, and sends undeliverable events to an encrypted SQS dead-letter queue.
+EventBridge Scheduler invokes CodeBuild `StartBuild` every day at 03:15 UTC.
+Scheduler retries twice for up to one hour and sends undeliverable events to an
+encrypted SQS dead-letter queue.
 
-**Fetch logic:** The build downloads the versioned synchronization manifest,
-normalized Markdown, and existing banners from the private content bucket. The
-sync script lists published posts through
-`https://dev.to/api/articles?username=salihgueler`. It compares each article ID
-and edit timestamp with the manifest, fetches details only for new or changed
-posts, and removes only previously synchronized DEV posts that are no longer
-published. Known posts retain their reviewed category and summary. New posts
-use the DEV description and deterministic tag-to-category rules.
+The build downloads the versioned synchronization manifest, normalized
+Markdown, and existing banners from the private content bucket. The sync script
+lists published posts from DEV, compares article IDs and edit timestamps, and
+fetches details only for new or changed posts. Known posts retain reviewed
+category and summary metadata.
 
-**Banner handling:** For each new or changed article, the script downloads
-`cover_image` or `social_image`, validates its image content type and 20 MB size
-limit, and writes it under `images/blog/<article-id>-<slug>.<extension>`.
-Generated frontmatter uses `https://salih.dev/images/blog/...`, so banners have
-no runtime dependency on DEV.
-
-**Storage:**
-
-- `s3://<content-bucket>/posts/`: normalized Markdown source.
-- `s3://<content-bucket>/images/`: durable banner copies.
-- `s3://<content-bucket>/state/dev-sync-manifest.json`: article IDs, edit
-  versions, slugs, and banner filenames.
-- `s3://<site-bucket>/`: generated HTML, Markdown representations, discovery
-  documents, CSS, and public banner copies.
+For new or changed articles, the importer validates and downloads the DEV banner
+to a deterministic local path. Generated frontmatter continues to use
+`https://salih.dev/images/blog/...`; the CloudFront deployment is an AWS
+endpoint, while `salih.dev` remains the canonical content identity.
 
 After synchronization, CodeBuild runs tests and Astro diagnostics, builds the
-site, updates the website bucket, and invalidates CloudFront. Publication is
-skipped if any validation or build command fails.
+site, updates the private website bucket, and invalidates CloudFront.
+Publication stops if any validation or build command fails.
 
-## Migration sequence
+## Deployment sequence
 
-### Phase 1: Application preparation
+1. Run the complete local application and infrastructure validation gate.
+2. Authenticate `starter-home` and verify its project identity and
+   `eu-north-1` selected Region.
+3. Confirm CDK bootstrap version 32 or newer.
+4. Run strict no-change-set diffs for both stacks.
+5. Review the resources and estimated cost, then obtain explicit approval.
+6. Deploy `SalihDevState` to create retained content storage.
+7. Deploy `SalihDevDelivery` to create the private origin, CloudFront
+   distribution, publisher, scheduler, DLQ, alarms, and homepage checker.
+8. Start the first CodeBuild publication manually.
+9. Verify the generated CloudFront URL and agent-readiness behavior.
+10. Confirm the next scheduled build and homepage checks succeed.
 
-1. Convert Astro from standalone Node SSR to static output.
-2. Add build-time paths for posts, categories, tags, Markdown routes, and
-   capability documents.
-3. Keep local development middleware while moving production negotiation and
-   headers to CloudFront Functions.
-4. Replace the one-shot DEV importer with the manifest-based synchronization.
-5. Add unit tests and verify the complete static build without warnings.
+No domain or DNS phase is part of this deployment.
 
-### Phase 2: AWS foundation
+## Acceptance criteria
 
-6. Authenticate the `personal` AWS CLI profile and verify its account ID in
-   `us-east-1`; stop if it is not the intended personal account.
-7. Bootstrap that account and Region for AWS CDK if `CDKToolkit` is absent or
-   below the required bootstrap version.
-8. Deploy `SalihDevState` to create the retained content bucket and Route 53
-   hosted zone.
-9. Record the four Route 53 nameservers but do not change Squarespace yet.
-10. Inventory every current Squarespace DNS record, including MX, TXT, CAA,
-    DKIM, verification, subdomain, and email records.
+The deployment is complete when:
 
-### Phase 3: Delivery infrastructure
+1. Both CloudFormation stacks reach `CREATE_COMPLETE`.
+2. The initial CodeBuild publication reaches `SUCCEEDED`.
+3. Canonical HTML pages return through the CloudFront hostname.
+4. `Accept: text/markdown` matches the companion `.md` representation.
+5. Negotiated responses include `Vary: Accept`, canonical and alternate `Link`
+   headers, and `Content-Signal: search=yes, ai-input=yes, ai-train=no`.
+6. `/llms.txt`, `/llms-full.txt`, `/api/catalog.json`, `/api/openapi.json`,
+   `/.well-known/agent-readiness.json`, RSS, sitemap, robots, WebMCP, MCP
+   status, and the public skill are available.
+7. The scheduled homepage checker reports success.
+8. No request analytics, client identifiers, or browser storage are introduced.
 
-11. Start the `SalihDevDelivery` deployment while Squarespace DNS is still
-    authoritative.
-12. Read the pending ACM certificate's DNS validation CNAME and add it to
-    Squarespace DNS. The same record is already created in the new Route 53
-    zone.
-13. Allow the deployment to finish creating CloudFront, OAC, the website
-    bucket, DNS aliases, scheduler, publisher, DLQ, and alarms.
-14. Start the first CodeBuild publication manually.
-15. Verify the CloudFront distribution before changing nameservers.
-
-### Phase 4: Domain cutover
-
-16. Recreate all existing non-web DNS records in Route 53. Do not replace the
-    CDK-managed apex and `www` A/AAAA aliases.
-17. Compare Squarespace and Route 53 records line by line.
-18. At Squarespace Domains, replace only the authoritative nameservers with
-    the four Route 53 nameservers. Keep the registration at Squarespace.
-19. Verify Route 53 delegation, ACM, apex HTTPS, IPv4/IPv6 aliases, the `www`
-    redirect, email records, and external verification records.
-20. Keep the previous hosting configuration available until DNS caches expire.
-
-### Phase 5: Acceptance and operations
-
-21. Verify HTML, RSS, sitemap, tags, categories, and banner URLs.
-22. Run the agent-readiness checks below against `https://salih.dev`.
-23. Subscribe an email address to the SNS build-alarm topic.
-24. Confirm the next scheduled daily build succeeds.
-25. Document the CloudFront distribution ID, project name, bucket names, hosted
-    zone ID, and rollback owner.
-
-## Agent-readiness acceptance criteria
-
-The migration is incomplete until all of these pass against CloudFront and
-again after domain cutover:
-
-1. Canonical HTML pages return successfully.
-2. `Accept: text/markdown` returns the same representation as the companion
-   `.md` URL.
-3. Negotiated responses use separate cache objects and include `Vary: Accept`.
-4. HTML and Markdown responses advertise canonical, alternate, and service
-   description `Link` headers.
-5. Responses include
-   `Content-Signal: search=yes, ai-input=yes, ai-train=no`.
-6. `/llms.txt`, `/llms-full.txt`, `/api/catalog.json`,
-   `/api/openapi.json`, `/.well-known/agent-readiness.json`, RSS, sitemap,
-   robots, WebMCP, MCP status, and the public skill remain available.
-7. Post structured data and canonical URLs use `https://salih.dev`.
-
-The checks and commands are listed in `DEPLOY.md`.
+The exact commands are maintained in `DEPLOY.md`.
 
 ## Estimated monthly cost
 
-Assumptions: 100,000 viewer requests, 10 GB transfer, 2 GB combined S3
-storage, and 31 daily builds of no more than 180 seconds on Lambda x86 1 GB
-compute. Prices are estimates for `us-east-1` as of August 2026 and exclude tax.
+Assumptions: 100,000 viewer requests, 10 GB transfer, 2 GB combined S3 storage,
+31 daily builds of no more than 180 seconds on small Linux compute, and a
+15-minute arm64 Lambda homepage check. Prices are estimates for August 2026 and
+exclude tax.
 
 | Service | Likely with ongoing allowances | Conservative paid usage |
 | --- | ---: | ---: |
-| Route 53 hosted zone | $0.50 | $0.50 |
-| Route 53 alias queries to CloudFront | $0.00 | $0.00 |
 | CloudFront transfer and requests | $0.00 | about $0.95 |
-| S3 storage and requests, including 90-day analytics retention | about $0.08 | about $0.08 |
-| CodeBuild Lambda compute, 5,580 seconds | $0.00 | about $0.06 |
+| S3 storage and requests | about $0.05 | about $0.05 |
+| CodeBuild small Linux compute, 93 minutes | $0.00 | about $0.47 |
 | EventBridge schedules and rules | $0.00 | less than $0.01 |
 | SQS dead-letter queue | $0.00 | less than $0.01 |
-| ACM public certificate | $0.00 | $0.00 |
 | CloudWatch logs, dashboard, alarms, and SNS | about $0.01 | about $3.50 |
 | Scheduled arm64 Lambda homepage check | $0.00 | less than $0.01 |
-| CloudFront standard logs v2 and occasional Athena queries | less than $0.05 | less than $0.05 |
-| **Estimated total** | **about $0.65/month** | **about $5.20/month** |
+| **Estimated total** | **about $0.06/month** | **about $5.00/month** |
 
-The likely estimate assumes this dashboard remains within CloudWatch's first
-three free custom dashboards and the alarms remain within the first 10 free
-alarm metrics. If those account-level allowances are already consumed, the
-custom dashboard accounts for $3.00 of the conservative estimate and can be
-removed without affecting alarms or SNS notifications.
-
-CloudFront's pay-as-you-go free tier includes 1 TB of transfer and 10 million
-requests each month. CodeBuild includes 6,000 Lambda 1 GB build seconds each
-month. Route 53 does not charge for alias queries to CloudFront. The homepage
-check's approximately 2,976 short arm64 Lambda invocations per month ordinarily
-fit within Lambda and EventBridge ongoing allowances. A CloudFront Free flat-rate
-plan may cover additional services, but it is not assumed by this infrastructure
-or estimate.
+The likely estimate assumes the dashboard and alarm metrics remain within
+account-level allowances. Actual charges depend on traffic, retained objects,
+build duration, and allowances already consumed by other workloads.
 
 Pricing references:
 
 - <https://aws.amazon.com/cloudfront/pricing/>
 - <https://aws.amazon.com/codebuild/pricing/>
-- <https://aws.amazon.com/route53/pricing/>
 - <https://aws.amazon.com/s3/pricing/>
 - <https://aws.amazon.com/eventbridge/pricing/>
 - <https://aws.amazon.com/lambda/pricing/>
 - <https://aws.amazon.com/cloudwatch/pricing/>
-- <https://aws.amazon.com/athena/pricing/>
 
 ## Operational tradeoffs
 
-- CloudFront standard logging v2 stores only aggregate operational fields for
-  90 days. It deliberately excludes IP addresses, cookies, query strings, user
-  agents, and full referrers; no browser tracker, identifier, or client storage
-  is used.
-- The scheduled homepage checker validates HTTP status and the expected title
-  every 15 minutes using a short arm64 Lambda invocation. This is appropriate
-  for a static Astro site and avoids Synthetics browser-run, artifact, and custom
-  metric charges, but it does not validate client-side rendering or capture
+- The CloudFront hostname is suitable for deployment verification but does not
+  replace the canonical `salih.dev` domain.
+- CloudFront's generated hostname uses the default viewer certificate, whose
+  minimum TLS policy cannot be customized. Modern clients negotiate current
+  TLS, but disabling legacy protocol support requires a custom domain and ACM
+  certificate.
+- CloudFront request logs are disabled. This avoids retaining visitor-level
+  records and avoids cross-Region log-delivery resources in a Region-locked
+  project.
+- CloudFront error alarms are omitted because CloudFront metrics live in
+  `us-east-1`; the selected-Region scheduled homepage checker provides direct
+  availability coverage instead.
+- The homepage checker validates HTTP status and the expected title without a
+  browser runtime. It does not validate client-side rendering or capture
   screenshots.
 - AWS WAF is not provisioned because the origin is private and the site has no
   dynamic request-processing backend.
 - CodeBuild uses AWS-managed encryption instead of a customer-managed KMS key,
-  avoiding an additional recurring key charge.
+  avoiding a recurring key charge.
 - The current `aws-cdk-lib@2.262.1` package bundles
   `brace-expansion@5.0.7`, which npm reports under
-  `GHSA-mh99-v99m-4gvg`. This dependency is used only while synthesizing
-  infrastructure and is not deployed to the site or publisher. Upgrade CDK
-  when AWS releases a version with the patched bundled dependency.
+  `GHSA-mh99-v99m-4gvg`. This dependency runs only while synthesizing
+  infrastructure and is not deployed to the site or publisher.

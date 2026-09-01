@@ -9,16 +9,14 @@ import { SalihDevStateStack } from "../lib/state-stack";
 
 function createStacks() {
   const app = new App();
-  const env = { account: "111111111111", region: "us-east-1" };
+  const env = { account: "111111111111", region: "eu-north-1" };
   const state = new SalihDevStateStack(app, "State", {
-    domainName: "salih.dev",
     env,
   });
   const delivery = new SalihDevDeliveryStack(app, "Delivery", {
     contentBucket: state.contentBucket,
     domainName: "salih.dev",
     env,
-    hostedZone: state.hostedZone,
   });
   return {
     state: Template.fromStack(state),
@@ -50,6 +48,7 @@ test("creates retained private versioned storage", () => {
       Status: "Enabled",
     },
   });
+  state.resourceCountIs("AWS::Route53::HostedZone", 0);
 });
 
 test("creates static delivery and daily publishing resources", () => {
@@ -58,6 +57,12 @@ test("creates static delivery and daily publishing resources", () => {
   delivery.resourceCountIs("AWS::CloudFront::Distribution", 1);
   delivery.resourceCountIs("AWS::CloudFront::Function", 2);
   delivery.resourceCountIs("AWS::CodeBuild::Project", 1);
+  delivery.hasResourceProperties("AWS::CodeBuild::Project", {
+    Environment: Match.objectLike({
+      ComputeType: "BUILD_GENERAL1_SMALL",
+      Type: "LINUX_CONTAINER",
+    }),
+  });
   delivery.resourceCountIs("AWS::Scheduler::Schedule", 1);
   delivery.resourceCountIs("AWS::SQS::Queue", 1);
   delivery.hasResourceProperties("AWS::Scheduler::Schedule", {
@@ -74,21 +79,22 @@ test("creates static delivery and daily publishing resources", () => {
   });
 });
 
-test("uses a private S3 origin and TLS domain aliases", () => {
+test("uses a private S3 origin and the CloudFront hostname", () => {
   const { delivery } = createStacks();
 
   delivery.hasResourceProperties("AWS::CloudFront::Distribution", {
     DistributionConfig: Match.objectLike({
-      Aliases: ["salih.dev", "www.salih.dev"],
+      Aliases: Match.absent(),
       Enabled: true,
       HttpVersion: "http2and3",
       IPV6Enabled: true,
-      ViewerCertificate: Match.objectLike({
-        MinimumProtocolVersion: "TLSv1.2_2021",
-        SslSupportMethod: "sni-only",
-      }),
+      ViewerCertificate: Match.absent(),
     }),
   });
+  delivery.resourceCountIs("AWS::CertificateManager::Certificate", 0);
+  delivery.resourceCountIs("AWS::Route53::RecordSet", 0);
+  delivery.resourceCountIs("AWS::Athena::WorkGroup", 0);
+  delivery.resourceCountIs("AWS::Glue::Database", 0);
 });
 
 test("includes agent-friendly edge behavior", () => {
