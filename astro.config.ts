@@ -29,7 +29,12 @@ export default defineConfig({
   site: "https://salih.dev",
   output: "static",
   ...(ssr ? { adapter: node({ mode: "middleware" }) } : {}),
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // The live talk's presenter and phone pages are tools, not documents.
+      filter: (page) => !/\/talks\/who-teaches-the-developers\/(present|join)\/$/.test(page),
+    }),
+  ],
   markdown: {
     processor: markdownProcessor,
     shikiConfig: SHIKI_CONFIG,

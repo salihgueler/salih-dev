@@ -1,0 +1,158 @@
+---
+import TalkLayout from "../../../layouts/TalkLayout.astro";
+import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
+---
+
+<TalkLayout
+  title={`Join · ${TALK_TITLE}`}
+  description="Answer the live check-ins and send reactions during the talk."
+  noindex
+>
+  <main class="tlj">
+    <section data-view="waiting">
+      <h1 class="tlj-title">{TALK_TITLE}</h1>
+      <p class="tlj-body">Salih Güler. You don't need to sign in, and your answers are anonymous. Tap a drawing below whenever something lands.</p>
+    </section>
+
+    <section data-view="checkin" hidden>
+      <p class="tlj-kicker" data-checkin-label></p>
+      <h1 class="tlj-title">{CHECKIN_QUESTION}</h1>
+      <fieldset class="tlj-faces" data-faces>
+        <legend class="tl-visually-hidden">Pick the face closest to how you feel</legend>
+      </fieldset>
+      <div class="tlj-ends" aria-hidden="true"><span>scared</span><span>excited</span></div>
+      <button class="tlj-send" type="button" data-send disabled>Send</button>
+    </section>
+
+    <section data-view="thanks" hidden>
+      <p class="tlj-kicker" data-thanks-label></p>
+      <h1 class="tlj-title">Thanks. Your answer is on the screen now.</h1>
+      <p class="tlj-body">You can change it until the next slide. The next check-in comes in about 15 minutes.</p>
+      <button class="tl-button" type="button" data-change>Change my answer</button>
+    </section>
+  </main>
+
+  <nav class="tlj-react" data-react aria-label="Reactions">
+    <div class="tlj-react-row" data-react-row></div>
+  </nav>
+</TalkLayout>
+
+<style is:global>
+  .tl-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  import { LocalChannel, clientId } from "../../../lib/talk-live/channel";
+  import { drawFace, drawReaction } from "../../../lib/talk-live/drawings";
+  import { MOODS, MOOD_LABELS, REACTIONS, REACTION_LABELS } from "../../../lib/talk-live/types";
+  import type { LiveState, Mood } from "../../../lib/talk-live/types";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const REACTION_COOLDOWN_MS = 3000;
+
+  const views = {
+    waiting: document.querySelector<HTMLElement>('[data-view="waiting"]'),
+    checkin: document.querySelector<HTMLElement>('[data-view="checkin"]'),
+    thanks: document.querySelector<HTMLElement>('[data-view="thanks"]'),
+  };
+  const faces = document.querySelector<HTMLFieldSetElement>("[data-faces]");
+  const send = document.querySelector<HTMLButtonElement>("[data-send]");
+  const change = document.querySelector<HTMLButtonElement>("[data-change]");
+  const checkinLabel = document.querySelector<HTMLElement>("[data-checkin-label]");
+  const thanksLabel = document.querySelector<HTMLElement>("[data-thanks-label]");
+  const reactBar = document.querySelector<HTMLElement>("[data-react]");
+  const reactRow = document.querySelector<HTMLElement>("[data-react-row]");
+
+  if (views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow) {
+    const channel = new LocalChannel();
+    const me = clientId();
+    let picked: Mood | null = null;
+    let editing = false;
+
+    const faceButtons = MOODS.map((mood) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tlj-face";
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", MOOD_LABELS[mood]);
+      const icon = document.createElementNS(SVG_NS, "svg");
+      drawFace(icon, mood);
+      button.appendChild(icon);
+      button.addEventListener("click", () => {
+        picked = mood;
+        faceButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === mood)));
+        send.disabled = false;
+      });
+      faces.appendChild(button);
+      return button;
+    });
+
+    const reactionButtons = REACTIONS.map((kind) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const icon = document.createElementNS(SVG_NS, "svg");
+      drawReaction(icon, kind);
+      const label = document.createElement("span");
+      label.textContent = REACTION_LABELS[kind];
+      button.append(icon, label);
+      button.addEventListener("click", () => {
+        channel.react(kind);
+        reactionButtons.forEach((b) => (b.disabled = true));
+        window.setTimeout(() => reactionButtons.forEach((b) => (b.disabled = false)), REACTION_COOLDOWN_MS);
+      });
+      reactRow.appendChild(button);
+      return button;
+    });
+
+    const showView = (name: keyof typeof views): void => {
+      for (const [key, view] of Object.entries(views)) {
+        if (view) view.hidden = key !== name;
+      }
+    };
+
+    const render = (state: LiveState): void => {
+      reactBar.hidden = !state.reactionsOn;
+      const open = state.openCheckin;
+      if (!open) {
+        editing = false;
+        showView("waiting");
+        return;
+      }
+      const mine = state.answers[open][me];
+      checkinLabel.textContent = `Check-in ${open} of 4`;
+      thanksLabel.textContent = `Check-in ${open} of 4`;
+      if (mine !== undefined && !editing) {
+        showView("thanks");
+        return;
+      }
+      if (mine === undefined) {
+        picked = null;
+        faceButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        send.disabled = true;
+      }
+      showView("checkin");
+    };
+
+    send.addEventListener("click", () => {
+      const open = channel.state().openCheckin;
+      if (!open || picked === null) return;
+      editing = false;
+      channel.send({ type: "answer", checkin: open, client: me, mood: picked });
+    });
+
+    change.addEventListener("click", () => {
+      editing = true;
+      render(channel.state());
+    });
+
+    render(channel.state());
+    channel.onState(render);
+  }
+</script>

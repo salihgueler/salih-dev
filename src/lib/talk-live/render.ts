@@ -1,0 +1,259 @@
+import { drawDrawing, drawFace, drawQr, drawReaction, ACCENT, FAINT, INK } from "./drawings";
+import { CHECKIN_QUESTION, JOIN_PATH, SLIDES } from "./slides";
+import { stats } from "./state";
+import type { CheckinAnswers, LiveState, ReactionKind, Screen } from "./types";
+import { MOODS } from "./types";
+
+/**
+ * Renders the audience screen: a 1920x1080 stage scaled to the window.
+ * Design: full-bleed drawing with a one-line caption strip (direction C),
+ * with one big number for data slides (from direction B).
+ */
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function svg(className: string): SVGSVGElement {
+  const node = document.createElementNS(SVG_NS, "svg");
+  node.setAttribute("class", className);
+  return node;
+}
+
+export function joinUrl(): string {
+  return new URL(JOIN_PATH, window.location.origin).toString();
+}
+
+function caption(text: string, meta: string): HTMLElement {
+  const strip = el("div", "tl-caption");
+  strip.append(el("p", "tl-caption-text", text), el("p", "tl-caption-meta", meta));
+  return strip;
+}
+
+function qrBlock(href: string, label: string): HTMLElement {
+  const box = el("div", "tl-qr");
+  const code = svg("tl-qr-code");
+  drawQr(code, href);
+  box.append(code, el("p", "tl-qr-label", label));
+  return box;
+}
+
+function meta(slideNumber: number): string {
+  return `${slideNumber} / ${SLIDES.length}`;
+}
+
+/** Dots stacking under each face. `baseline` answers show as hollow dots. */
+export function drawDots(
+  target: SVGSVGElement,
+  answers: CheckinAnswers,
+  baseline: CheckinAnswers | null,
+): void {
+  while (target.firstChild) target.removeChild(target.firstChild);
+  const width = 1600;
+  const height = 560;
+  target.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const now = stats(answers);
+  const before = baseline ? stats(baseline) : null;
+  const perRow = 10;
+  const rows = 18;
+  const biggest = Math.max(1, ...MOODS.map((m) => Math.max(now.counts[m], before?.counts[m] ?? 0)));
+  const perDot = Math.max(1, Math.ceil(biggest / (perRow * rows)));
+  const colWidth = width / 5;
+  const r = 13;
+  const floor = height - 40;
+
+  const ground = document.createElementNS(SVG_NS, "line");
+  ground.setAttribute("x1", "0");
+  ground.setAttribute("x2", String(width));
+  ground.setAttribute("y1", String(floor + 6));
+  ground.setAttribute("y2", String(floor + 6));
+  ground.setAttribute("stroke", INK);
+  ground.setAttribute("stroke-width", "3");
+  target.appendChild(ground);
+
+  for (const mood of MOODS) {
+    const cx = mood * colWidth + colWidth / 2;
+    const filled = Math.round(now.counts[mood] / perDot);
+    const hollow = before ? Math.round(before.counts[mood] / perDot) : 0;
+    const total = Math.max(filled, hollow);
+    for (let i = 0; i < total; i++) {
+      const col = i % perRow;
+      const row = Math.floor(i / perRow);
+      const x = cx - (perRow - 1) * r + col * r * 2;
+      const y = floor - r - row * r * 2;
+      const dot = document.createElementNS(SVG_NS, "circle");
+      // A little wobble so the dots look placed by hand.
+      const wobble = ((i * 37 + mood * 11) % 7) - 3;
+      dot.setAttribute("cx", String(x + wobble * 0.4));
+      dot.setAttribute("cy", String(y + wobble * 0.3));
+      dot.setAttribute("r", String(r - 2 + (wobble % 2) * 0.6));
+      if (i < filled) {
+        dot.setAttribute("fill", mood >= 3 ? ACCENT : INK);
+      } else {
+        dot.setAttribute("fill", "none");
+        dot.setAttribute("stroke", FAINT);
+        dot.setAttribute("stroke-width", "2.4");
+      }
+      target.appendChild(dot);
+    }
+  }
+}
+
+function faceRow(): HTMLElement {
+  const row = el("div", "tl-faces");
+  for (const mood of MOODS) {
+    const face = svg("tl-face");
+    drawFace(face, mood);
+    row.appendChild(face);
+  }
+  return row;
+}
+
+function checkinScreen(state: LiveState, n: 1 | 2 | 3 | 4, slideNumber: number): HTMLElement {
+  const root = el("div", "tl-screen tl-checkin");
+  const plot = svg("tl-dots");
+  plot.dataset.live = "dots";
+  drawDots(plot, state.answers[n], n > 1 ? state.answers[1] : null);
+  const count = el("p", "tl-count");
+  count.dataset.live = "count";
+  root.append(
+    plot,
+    faceRow(),
+    qrBlock(joinUrl(), "Scan to join"),
+    count,
+    caption(CHECKIN_QUESTION, `Check-in ${n} of 4 · ${meta(slideNumber)}`),
+  );
+  updateLive(root, state);
+  return root;
+}
+
+function compareScreen(state: LiveState, slideNumber: number): HTMLElement {
+  const root = el("div", "tl-screen tl-compare");
+  const first = stats(state.answers[1]);
+  const last = stats(state.answers[4]);
+  const delta = Math.round(last.steadyShare - first.steadyShare);
+  const figure = el("p", "tl-figure", `${delta > 0 ? "+" : ""}${delta}`);
+  const line = el(
+    "p",
+    "tl-figure-line",
+    delta >= 0
+      ? "points more of the room feels calm or excited than at the start"
+      : "points fewer of the room feels calm or excited than at the start",
+  );
+  const pair = el("div", "tl-compare-pair");
+  for (const [label, answers] of [
+    ["Check-in 1", state.answers[1]],
+    ["Check-in 4", state.answers[4]],
+  ] as const) {
+    const side = el("div", "tl-compare-side");
+    const plot = svg("tl-dots tl-dots-small");
+    drawDots(plot, answers, null);
+    side.append(el("p", "tl-compare-label", `${label} · ${stats(answers).total} answers`), plot);
+    pair.appendChild(side);
+  }
+  root.append(figure, line, pair, caption("Where we started, where we are", meta(slideNumber)));
+  return root;
+}
+
+export function renderScreen(state: LiveState): HTMLElement {
+  const slide = SLIDES[state.slide - 1];
+  const screen: Screen | undefined = slide?.steps[state.step];
+  if (!slide || !screen) return el("div", "tl-screen");
+  const m = meta(slide.number);
+
+  switch (screen.kind) {
+    case "title": {
+      const root = el("div", "tl-screen tl-title");
+      const art = svg("tl-art tl-art-title");
+      drawDrawing(art, screen.drawing);
+      const text = el("div", "tl-title-text");
+      text.append(el("h1", "tl-title-heading", screen.title), el("p", "tl-title-byline", screen.byline));
+      root.append(text, art);
+      return root;
+    }
+    case "drawing": {
+      const root = el("div", "tl-screen tl-drawing");
+      const art = svg("tl-art");
+      drawDrawing(art, screen.drawing, screen.reveal);
+      root.appendChild(art);
+      if (screen.photoSlot) root.appendChild(el("div", "tl-photo-slot", screen.photoSlot));
+      if (screen.qr) root.appendChild(qrBlock(screen.qr.href, screen.qr.label));
+      if (screen.caption) root.appendChild(caption(screen.caption, m));
+      return root;
+    }
+    case "number": {
+      const root = el("div", `tl-screen tl-number${screen.drawing ? " tl-number-art" : ""}`);
+      const text = el("div", "tl-number-text");
+      text.append(
+        el("p", `tl-figure${screen.figure.length > 6 ? " tl-figure-long" : ""}`, screen.figure),
+        el("p", "tl-figure-line", screen.line),
+        el("p", "tl-source", screen.source),
+      );
+      root.appendChild(text);
+      if (screen.drawing) {
+        const art = svg("tl-art tl-art-side");
+        drawDrawing(art, screen.drawing);
+        root.appendChild(art);
+      }
+      root.appendChild(el("p", "tl-corner", m));
+      return root;
+    }
+    case "statement": {
+      const root = el("div", "tl-screen tl-statement");
+      root.append(el("p", "tl-statement-text", screen.text), el("p", "tl-corner", m));
+      return root;
+    }
+    case "checkin":
+      return checkinScreen(state, screen.checkin, slide.number);
+    case "compare":
+      return compareScreen(state, slide.number);
+  }
+}
+
+/** Refresh only the live parts (dots, counts) without redrawing the slide. */
+export function updateLive(root: HTMLElement, state: LiveState): void {
+  const screen = SLIDES[state.slide - 1]?.steps[state.step];
+  if (screen?.kind !== "checkin") return;
+  const n = screen.checkin;
+  const plot = root.querySelector<SVGSVGElement>('[data-live="dots"]');
+  if (plot) drawDots(plot, state.answers[n], n > 1 ? state.answers[1] : null);
+  const count = root.querySelector<HTMLElement>('[data-live="count"]');
+  if (count) {
+    const total = stats(state.answers[n]).total;
+    count.textContent = `${total} ${total === 1 ? "answer" : "answers"}${n > 1 ? " · hollow dots are check-in 1" : ""}`;
+  }
+}
+
+/** A drawn reaction floating up from the bottom of the stage. */
+export function floatReaction(layer: HTMLElement, kind: ReactionKind): void {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const node = svg("tl-float");
+  drawReaction(node, kind);
+  const x = 8 + Math.random() * 84;
+  node.style.left = `${x}%`;
+  layer.appendChild(node);
+  if (reduced) {
+    node.classList.add("tl-float-still");
+    window.setTimeout(() => node.remove(), 1600);
+    return;
+  }
+  const drift = (Math.random() - 0.5) * 120;
+  const animation = node.animate(
+    [
+      { transform: "translate(-50%, 0) scale(0.6)", opacity: 0 },
+      { transform: "translate(-50%, -120px) scale(1)", opacity: 1, offset: 0.15 },
+      { transform: `translate(calc(-50% + ${drift}px), -760px) scale(1)`, opacity: 0 },
+    ],
+    { duration: 3200 + Math.random() * 800, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  );
+  animation.addEventListener("finish", () => node.remove());
+}
