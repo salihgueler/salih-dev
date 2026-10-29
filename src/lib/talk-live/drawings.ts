@@ -4,6 +4,8 @@ import type { RoughSVG } from "roughjs/bin/svg";
 import qrcode from "qrcode-generator";
 
 import type { DrawingId, Mood, ReactionKind } from "./types";
+import { NOISE_HEADLINES, QUIET_HEADLINES } from "./slides";
+import type { Headline } from "./slides";
 
 /**
  * Hand-drawn visuals for the talk, drawn with rough.js so every slide shares
@@ -415,6 +417,82 @@ function copyPaste(svg: SVGSVGElement): void {
   k.arrow(676, 345, 752, 290);
 }
 
+/** Break text into lines of at most `max` characters, on spaces. */
+function wrap(text: string, max: number): string {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    if (line && (line + " " + word).length > max) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join("\n");
+}
+
+function headlineWall(svg: SVGSVGElement, items: readonly Headline[], seed: number, big: boolean): void {
+  clear(svg, 1000, 520);
+  const k = new Sketch(svg, seed);
+  const cols = 2;
+  const rows = Math.ceil(items.length / cols);
+  const gap = 24;
+  const w = (1000 - gap) / cols;
+  const h = (520 - gap * (rows - 1)) / rows;
+  const size = big ? 27 : 23;
+  const maxChars = Math.floor((w - 56) / (size * 0.6));
+  items.forEach((item, i) => {
+    const x = (i % cols) * (w + gap);
+    const y = Math.floor(i / cols) * (h + gap);
+    const tilt = ((i * 37) % 5) - 2;
+    const card = k.group({ transform: `rotate(${tilt * 0.6} ${x + w / 2} ${y + h / 2})` });
+    const accent = i === 0;
+    card.rect(x + 4, y + 4, w - 8, h - 8, {
+      fill: "#ffffff",
+      fillStyle: "solid",
+      stroke: accent ? ACCENT : INK,
+      strokeWidth: accent ? 3 : 2.2,
+    });
+    const lines = wrap(item.text, maxChars);
+    const count = lines.split("\n").length;
+    const textHeight = count * size * 1.25;
+    const top = y + (h - textHeight - 34) / 2 + size * 0.6;
+    card.text(x + 28, top + (count - 1) * size * 0.62, lines, size, {
+      anchor: "start",
+      weight: 700,
+      fill: accent ? ACCENT : INK,
+    });
+    card.text(x + 28, top + textHeight + 10, `${item.outlet}, ${item.date}`, 17, {
+      anchor: "start",
+      fill: MUTED,
+    });
+  });
+}
+
+function doubt(svg: SVGSVGElement): void {
+  clear(svg, 1000, 520);
+  const k = new Sketch(svg, 950);
+  // the person and their small whiteboard
+  k.rect(40, 250, 170, 120, { strokeWidth: 2 });
+  k.squiggle(60, 285, 120);
+  k.squiggle(60, 315, 90);
+  k.line(90, 370, 80, 420, { strokeWidth: 2 });
+  k.line(160, 370, 170, 420, { strokeWidth: 2 });
+  k.person(260, 300, 0.75, ACCENT);
+  // the huge chat window
+  k.rect(380, 20, 600, 470, { strokeWidth: 3 });
+  k.line(380, 70, 980, 70, { strokeWidth: 2 });
+  [410, 435, 460].forEach((x) => k.circle(x, 45, 14, { strokeWidth: 2 }));
+  k.rect(420, 100, 300, 50, { stroke: MUTED, strokeWidth: 2 });
+  k.squiggle(440, 125, 250);
+  k.rect(520, 175, 420, 230, { strokeWidth: 2 });
+  for (let r = 0; r < 6; r++) k.squiggle(545, 205 + r * 32, 360 - (r % 3) * 50, INK);
+  k.rect(420, 425, 520, 44, { strokeWidth: 2 });
+  k.text(930, 448, "3s", 22, { anchor: "end", fill: MUTED, weight: 600 });
+}
+
 function openLock(svg: SVGSVGElement): void {
   clear(svg, 1000, 520);
   const k = new Sketch(svg, 850);
@@ -643,6 +721,12 @@ export function drawDrawing(svg: SVGSVGElement, id: DrawingId, reveal = 5): void
       return copyPaste(svg);
     case "open-lock":
       return openLock(svg);
+    case "doubt":
+      return doubt(svg);
+    case "headlines-noise":
+      return headlineWall(svg, NOISE_HEADLINES, 1600, false);
+    case "headlines-quiet":
+      return headlineWall(svg, QUIET_HEADLINES, 1700, true);
     case "site":
       return site(svg);
     case "spec":

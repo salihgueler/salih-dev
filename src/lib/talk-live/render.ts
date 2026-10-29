@@ -152,8 +152,8 @@ function compareScreen(state: LiveState, slideNumber: number): HTMLElement {
     "p",
     "tl-figure-line",
     delta >= 0
-      ? "points more of the room feels calm or excited than at the start"
-      : "points fewer of the room feels calm or excited than at the start",
+      ? "points more of the room feels calm or hopeful than at the start"
+      : "points fewer of the room feels calm or hopeful than at the start",
   );
   const pair = el("div", "tl-compare-pair");
   for (const [label, answers] of [
@@ -192,7 +192,12 @@ export function renderScreen(state: LiveState): HTMLElement {
       drawDrawing(art, screen.drawing, screen.reveal);
       root.appendChild(art);
       if (screen.photoSlot) root.appendChild(el("div", "tl-photo-slot", screen.photoSlot));
-      if (screen.qr) root.appendChild(qrBlock(screen.qr.href, screen.qr.label));
+      if (screen.qr) {
+        const href = screen.qr.href.startsWith("/")
+          ? new URL(screen.qr.href, window.location.origin).toString()
+          : screen.qr.href;
+        root.appendChild(qrBlock(href, screen.qr.label));
+      }
       if (screen.caption) root.appendChild(caption(screen.caption, m));
       return root;
     }
@@ -205,7 +210,18 @@ export function renderScreen(state: LiveState): HTMLElement {
         el("p", "tl-figure-line", screen.line),
       );
       if (screen.ask) text.appendChild(el("p", "tl-ask", screen.ask));
-      text.appendChild(el("p", "tl-source", screen.source));
+      if (screen.sourceHref) {
+        const source = el("p", "tl-source");
+        const link = document.createElement("a");
+        link.href = screen.sourceHref;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = screen.source;
+        source.appendChild(link);
+        text.appendChild(source);
+      } else {
+        text.appendChild(el("p", "tl-source", screen.source));
+      }
       root.appendChild(text);
       if (screen.drawing) {
         const art = svg("tl-art tl-art-side");
@@ -224,7 +240,30 @@ export function renderScreen(state: LiveState): HTMLElement {
       return checkinScreen(state, screen.checkin, slide.number);
     case "compare":
       return compareScreen(state, slide.number);
+    case "applause": {
+      const root = el("div", "tl-screen tl-applause");
+      const art = svg("tl-art tl-art-clap");
+      drawReaction(art, "clap");
+      const count = el("p", "tl-clap-count", "");
+      count.dataset.live = "claps";
+      root.append(
+        art,
+        el("p", "tl-statement-text tl-applause-text", "The work still matters. Thank you."),
+        count,
+        el("p", "tl-corner", m),
+      );
+      return root;
+    }
   }
+}
+
+/** Count a clap on the applause slide. */
+export function countClap(root: HTMLElement): void {
+  const count = root.querySelector<HTMLElement>('[data-live="claps"]');
+  if (!count) return;
+  const next = Number(count.dataset.count ?? "0") + 1;
+  count.dataset.count = String(next);
+  count.textContent = `${next} ${next === 1 ? "clap" : "claps"}`;
 }
 
 /** Refresh only the live parts (dots, counts) without redrawing the slide. */

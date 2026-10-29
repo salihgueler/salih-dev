@@ -958,3 +958,108 @@ html.tl h1 {
     transition: none;
   }
 }
+
+/* ------------------------------------------------------- applause ---- */
+
+.tl-art.tl-art-clap {
+  left: 1180px;
+  top: 150px;
+  width: 560px;
+  height: 560px;
+}
+
+.tl-statement-text.tl-applause-text {
+  top: 260px;
+  width: 980px;
+  font-size: 112px;
+}
+
+.tl-clap-count {
+  position: absolute;
+  left: 120px;
+  top: 760px;
+  margin: 0;
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--tl-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-source a {
+  color: inherit;
+  text-decoration-color: var(--tl-faint);
+  text-underline-offset: 4px;
+}
+
+/* ---------------------------------------------- phone: applause, links ---- */
+
+.tlj-clap {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 8px 0 28px;
+}
+
+.tlj-clap button {
+  appearance: none;
+  width: 100%;
+  padding: 20px 0 14px;
+  border: 2px solid var(--tl-accent);
+  border-radius: 20px;
+  background: var(--tl-bg);
+  color: var(--tl-accent);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.12s var(--tl-ease);
+}
+
+.tlj-clap button svg {
+  width: 120px;
+  height: 120px;
+}
+
+.tlj-clap button:active {
+  transform: scale(0.95);
+}
+
+.tlj-resources {
+  margin-top: 40px;
+  border-top: 2px solid var(--tl-ink);
+  padding-top: 16px;
+}
+
+.tlj-resources summary {
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tlj-resources h2 {
+  margin: 22px 0 8px;
+  font-size: 15px;
+  color: var(--tl-muted);
+  font-weight: 600;
+}
+
+.tlj-resources ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tlj-resources li {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.tlj-resources a {
+  color: var(--tl-ink);
+  text-decoration-color: var(--tl-accent);
+  text-underline-offset: 3px;
+}

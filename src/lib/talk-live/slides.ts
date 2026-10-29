@@ -3,15 +3,102 @@ import type { Slide } from "./types";
 /** The public base path of the talk, under salih.dev's Talks section. */
 export const TALK_BASE = "/talks/who-teaches-the-developers/";
 export const JOIN_PATH = `${TALK_BASE}join/`;
+export const RESOURCES_PATH = `${JOIN_PATH}#resources`;
 
 export const TALK_TITLE = "Who teaches the developers when the educators stop?";
-export const CHECKIN_QUESTION = "How do you feel about AI and your career right now?";
+export const CHECKIN_QUESTION = "How are you feeling about the future?";
 
 /**
- * The 30 slides, in the order of the outline
+ * Real headlines, quoted word for word, for the noise slide and the turn on
+ * slide 9. Each was checked against its source page on 29 October 2026.
+ */
+export type Headline = Readonly<{ text: string; outlet: string; date: string; href: string }>;
+
+export const NOISE_HEADLINES: readonly Headline[] = [
+  {
+    text: "Software engineers could go extinct this year, says Claude Code creator",
+    outlet: "Fortune",
+    date: "Feb 2026",
+    href: "https://finance.yahoo.com/news/going-painful-lot-people-software-141309394.html",
+  },
+  {
+    text: "Jensen Huang says AI is ending era of teaching kids to code",
+    outlet: "The Register",
+    date: "Feb 2024",
+    href: "https://www.theregister.com/2024/02/27/jensen_huang_coders/",
+  },
+  {
+    text: "AI is hitting UK harder than other big economies, study finds",
+    outlet: "The Guardian",
+    date: "Jan 2026",
+    href: "https://www.theguardian.com/technology/2026/jan/26/ai-uk-jobs-us-japan-germany-australia",
+  },
+  {
+    text: "Artificial intelligence will cost jobs, admits Liz Kendall",
+    outlet: "The Guardian",
+    date: "Jan 2026",
+    href: "https://www.theguardian.com/technology/2026/jan/28/artificial-intelligence-will-cost-jobs-admits-liz-kendall",
+  },
+  {
+    text: "AI may be denting computer science graduates' job prospects, UK data shows",
+    outlet: "The Guardian",
+    date: "Sep 2026",
+    href: "https://www.theguardian.com/education/2026/sep/12/ai-computer-science-graduates-job-prospects-uk-data",
+  },
+  {
+    text: "Anthropic manager says AI has made coding interviews obsolete",
+    outlet: "Business Insider",
+    date: "Oct 2026",
+    href: "https://www.businessinsider.com/coding-interview-dead-ai-junior-developer-hiring-tips-anthropic-claude-2026-10",
+  },
+];
+
+export const QUIET_HEADLINES: readonly Headline[] = [
+  {
+    text: "AI was supposed to kill engineering jobs, but new data suggests they're the most resilient",
+    outlet: "TechCrunch",
+    date: "Jun 2026",
+    href: "https://techcrunch.com/2026/06/24/ai-was-supposed-to-kill-engineering-jobs-but-new-data-suggests-theyre-the-most-resilient/",
+  },
+  {
+    text: "The demise of software engineering jobs has been greatly exaggerated",
+    outlet: "CNN",
+    date: "Apr 2026",
+    href: "https://finance.yahoo.com/sectors/technology/articles/demise-software-engineering-jobs-greatly-093055382.html",
+  },
+  {
+    text: "Banks and healthcare firms are outbidding tech for software talent, major recruiter says",
+    outlet: "CNBC",
+    date: "Oct 2026",
+    href: "https://www.cnbc.com/2026/10/29/ai-jobs-software-engineers-tech-layoffs.html",
+  },
+  {
+    text: "AI and Job Postings: From Destruction to Creation?",
+    outlet: "Indeed Hiring Lab",
+    date: "Jul 2026",
+    href: "https://hiringlab.indeed.com/2026/07/08/ai-and-job-postings-from-destruction-to-creation/",
+  },
+];
+
+const SRC = {
+  graphite: "https://graphite.io/five-percent/research/ai-now-writes-as-many-online-articles-as-humans-do",
+  indeedEurope: "https://hiringlab.indeed.com/uk/blog/2026/09/17/the-european-data-centre-build-out/",
+  indeedUk: "https://hiringlab.indeed.com/uk/blog/2026/09/28/uk-labour-market-snapshot-september-2026/",
+  indeedUs: "https://hiringlab.indeed.com/2026/07/08/ai-and-job-postings-from-destruction-to-creation/",
+  indeedSeniority: "https://hiringlab.indeed.com/2026/07/23/the-labor-market-is-tilting-toward-seniority/",
+  eurostatIct: "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=ICT_specialists_in_employment",
+  eurostatDigitalDecade: "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Towards_Digital_Decade_targets_for_Europe",
+  stackOverflowCopy: "https://stackoverflow.blog/2021/12/30/how-often-do-people-actually-copy-and-paste-from-stack-overflow-now-we-know/",
+  anthropic: "https://www.infoq.com/news/2026/02/ai-coding-skill-formation/",
+  octoverse: "https://www.digit.in/features/general/github-octoverse-2026-india-is-the-second-largest-developer-hub-and-growing-faster-than-the-us.html",
+  linuxFoundation: "https://www.linuxfoundation.org/press/new-lf-research-survey-shows-generative-ai-cuts-open-source-coding-time-in-half-but-25-of-incoming-pull-requests-are-considered-ai-slop",
+} as const;
+
+/**
+ * The 32 slides, in the order of the outline
  * (learning-in-the-age-of-ai-talk.md). The audience sees one drawing, one line
  * or one number per step; everything else is in `notes`, which only the
- * presenter view shows.
+ * presenter view and the clicker show.
  */
 export const SLIDES: readonly Slide[] = [
   {
@@ -26,10 +113,7 @@ export const SLIDES: readonly Slide[] = [
         drawing: "night",
       },
     ],
-    notes: [
-      "No QR code yet. Eyes up, not phones out.",
-      "Walk to center and wait for the room to settle.",
-    ],
+    notes: ["No QR code yet. Eyes up, not phones out.", "Walk to center and wait for the room to settle."],
   },
   {
     number: 2,
@@ -45,7 +129,7 @@ export const SLIDES: readonly Slide[] = [
     notes: [
       "Ask them to raise a hand. Raise yours first and keep it up.",
       "Say what you see: \"That's most of you.\"",
-      "\"Keep that feeling. I'm going to ask you about it four times today, and I want to see if we can move it.\"",
+      "\"Keep that feeling. I'm going to ask you how you feel four times today, and I want to see if we can move it.\"",
     ],
   },
   {
@@ -62,7 +146,7 @@ export const SLIDES: readonly Slide[] = [
   },
   {
     number: 4,
-    act: "1. It's all over",
+    act: "1. The noise",
     name: "Tokyo, 2022",
     steps: [
       {
@@ -76,82 +160,109 @@ export const SLIDES: readonly Slide[] = [
       "A developer relations conference in Tokyo. Someone from GitHub showed Copilot autocomplete, then wrote a comment asking it to translate \"Hello World\" into Japanese.",
       "Your reaction: \"Oh my god, this is incredible.\" Start with the excitement.",
       "Copilot became generally available on 21 June 2022 (GitHub blog).",
-      "Turn: \"And then I watched what it did to some of the people around me.\"",
+      "Turn: \"And then I watched what it did to the people who teach.\"",
     ],
   },
   {
     number: 5,
-    act: "1. It's all over",
-    name: "People went quiet",
-    steps: [{ kind: "drawing", drawing: "quiet", caption: "I watched people I learned from go quiet" }],
+    act: "1. The noise",
+    name: "The doubt",
+    steps: [
+      {
+        kind: "drawing",
+        drawing: "doubt",
+        caption: "\"Why am I explaining this when AI can do it in three seconds?\"",
+      },
+    ],
     notes: [
-      "The DM from a friend who was stopping. Don't name them. Pause after \"I understood.\"",
-      "Their reasons, as things people told you: identity crisis (\"Why am I explaining this when AI can do it in 3 seconds?\"), imposter syndrome, lost feedback, AI slop.",
-      "About half of new English articles online are now mostly AI-generated (Graphite, 2026). Say \"about half\": the detectors make mistakes.",
-      "Tone: sad, not angry.",
+      "Things educators told you: an identity crisis (the line on screen), imposter syndrome (the AI sounds more polished and confident every day), lost feedback (people ask a chat window instead of commenting), and AI slop getting the attention.",
+      "The DM from a friend. Don't name them. Let it hang, and pause after \"I understood.\"",
+      "Segue: \"That doubt didn't come from nowhere. It came from the noise.\"",
     ],
   },
   {
     number: 6,
-    act: "1. It's all over",
-    name: "Coming back",
-    steps: [{ kind: "drawing", drawing: "back", caption: "And many of them are coming back" }],
+    act: "1. The noise",
+    name: "The noise",
+    steps: [{ kind: "drawing", drawing: "headlines-noise", caption: "The noise" }],
     notes: [
-      "Spoken anecdote: you talked to Maximilian Schwarzmüller recently and he is very excited about the future. His name never appears on a slide.",
-      "Human-written articles still outrank AI-generated ones in search (Graphite, AI content and search).",
-      "\"The noise is real. It just isn't winning.\"",
+      "Every headline is real and quoted word for word. Read two of them out loud, flatly, like headlines you are tired of.",
+      "Pause on \"go extinct this year\". Let the room laugh or groan.",
+      "\"None of these is helping the junior developer learning something new at 11pm tonight.\" Introduce that developer here. You come back to them at the end.",
     ],
   },
   {
     number: 7,
-    act: "1. It's all over",
-    name: "Loud voices",
-    steps: [{ kind: "drawing", drawing: "megaphones", caption: "\"It's all over.\"" }],
+    act: "1. The noise",
+    name: "The noise is literal",
+    steps: [
+      {
+        kind: "number",
+        figure: "About half",
+        line: "of new English articles online are now mostly written by AI",
+        source: "Graphite, 2026",
+        sourceHref: SRC.graphite,
+        drawing: "quiet",
+      },
+    ],
     notes: [
-      "Read the headlines flatly: \"It's all over.\" \"Don't learn to code.\" \"Juniors are done.\"",
-      "\"None of these people is helping the junior developer learning something new at 11pm tonight.\"",
-      "Introduce that developer here. You come back to them at the end.",
+      "This is why good educators feel drowned out.",
+      "Say \"about half\": the study uses AI detectors, which make mistakes.",
+      "Human-written articles still outrank AI ones in search (Graphite, AI content and search). The noise is loud, and it isn't winning.",
     ],
   },
   {
     number: 8,
-    act: "1. It's all over",
+    act: "1. The noise",
     name: "It is hard right now",
     quiet: true,
     steps: [
       {
         kind: "number",
+        figure: "45%",
+        line: "fewer UK tech job postings than before the pandemic. All UK postings are down 31%.",
+        source: "Indeed Hiring Lab, September 2026",
+        sourceHref: SRC.indeedEurope,
+      },
+      {
+        kind: "number",
         figure: "27.5%",
         line: "fewer US software job postings than in February 2020. The fall began before ChatGPT.",
         source: "Indeed Hiring Lab, July 2026",
+        sourceHref: SRC.indeedUs,
         drawing: "postings",
         drawingFirst: true,
       },
     ],
     notes: [
       "Reactions are off on this slide.",
-      "The drop started in 2022, before ChatGPT launched.",
-      "Yale Budget Lab: no clear evidence yet that AI is causing labor market disruption.",
-      "Causes researchers name: the end of the pandemic hiring boom, interest rates, right-sizing, remote work.",
-      "Be fair: Stanford finds a real AI signal for 22 to 25 year olds in the most exposed jobs. Say \"mostly the economy\".",
+      "Europe first: tech postings sit below their pre-pandemic level in all 10 European countries Indeed tracks. Data centre jobs are the exception, above it everywhere.",
+      "The second sentence matters: the whole UK job market is weak, not only tech.",
+      "Next click: the US. The drop started in 2022, before ChatGPT. Yale's Budget Lab finds no clear evidence yet that AI is causing labor market disruption.",
+      "Be fair: Stanford finds a real AI signal for 22 to 25 year olds in the most exposed US jobs. Say \"mostly the economy\".",
     ],
   },
   {
     number: 9,
-    act: "1. It's all over",
-    name: "And it is turning",
+    act: "1. The noise",
+    name: "Europe still needs us",
     steps: [
       {
         kind: "number",
-        figure: "+15%",
-        line: "US software job postings since February 2025, while all postings fell 7%",
-        source: "Indeed Hiring Lab, July 2026",
+        figure: "+59%",
+        line: "more ICT specialists in the EU since 2015, against +9.8% for all jobs",
+        source: "Eurostat, 2026",
+        sourceHref: SRC.eurostatIct,
+        ask: "Europe is still 9.6 million short of its 2030 goal",
       },
+      { kind: "drawing", drawing: "headlines-quiet", caption: "The headlines that get fewer clicks" },
     ],
     notes: [
       "Switch reactions back on if they are still off.",
-      "The catch: 71% of that growth is senior roles.",
-      "\"So the question is how you become that person, and how we help juniors get there faster.\"",
+      "10.45 million ICT specialists in the EU in 2025. The EU's Digital Decade goal is 20 million by 2030 (Eurostat).",
+      "In the US, software postings are up about 15% since February 2025, while all postings fell 7% (Indeed). 71% of that growth is senior roles.",
+      "Next click: the headlines that get fewer clicks. All real.",
+      "\"So the question is how you become the person they need, and how we help juniors get there faster.\"",
     ],
   },
   {
@@ -164,6 +275,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "1 in 4",
         line: "Stack Overflow visitors copied something within five minutes",
         source: "Stack Overflow blog, 2021",
+        sourceHref: SRC.stackOverflowCopy,
       },
     ],
     notes: [
@@ -266,12 +378,10 @@ export const SLIDES: readonly Slide[] = [
         figure: "67% vs 50%",
         line: "quiz scores after learning a new library by hand, and with AI",
         source: "Anthropic, January 2026, via InfoQ",
+        sourceHref: SRC.anthropic,
       },
     ],
-    notes: [
-      "The AI group was not significantly faster. 52 developers, randomized.",
-      "Deliver plainly.",
-    ],
+    notes: ["The AI group was not significantly faster. 52 developers, randomized.", "Deliver plainly."],
   },
   {
     number: 19,
@@ -283,6 +393,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "86% vs 39%",
         line: "top quiz scores: asked AI why it works, or only had it write the code",
         source: "Anthropic, January 2026, via InfoQ",
+        sourceHref: SRC.anthropic,
       },
     ],
     notes: [
@@ -305,9 +416,10 @@ export const SLIDES: readonly Slide[] = [
     number: 21,
     act: "4. Three levels",
     name: "Early career",
-    steps: [{ kind: "drawing", drawing: "ladder-climber", caption: "Early career: try first, then ask why" }],
+    steps: [{ kind: "drawing", drawing: "ladder-climber", caption: "Early career: ask why, and talk to people" }],
     notes: [
-      "A route without a job: a public project with the spec committed next to the code, open source, a local meetup.",
+      "Talk to more people than feels comfortable: a meetup a month, the hallway track at every conference, one question to a senior each week. Most of what you need isn't written down anywhere.",
+      "A route without a job: a public project with the spec committed next to the code, and one small open source change.",
       "Tonight: write a one-page spec before your next side project and put it in the repository.",
     ],
   },
@@ -321,6 +433,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "69.3%",
         line: "of US software job postings were senior roles in early 2026",
         source: "Indeed Hiring Lab, July 2026",
+        sourceHref: SRC.indeedSeniority,
         ask: "Keep hiring juniors",
       },
     ],
@@ -333,6 +446,19 @@ export const SLIDES: readonly Slide[] = [
   {
     number: 23,
     act: "4. Three levels",
+    name: "Seniors and juniors",
+    steps: [{ kind: "statement", text: "Pair with a junior this week" }],
+    notes: [
+      "Write one PR comment that explains why, not just what.",
+      "Book 30 minutes of pairing with your most junior teammate.",
+      "Say \"I don't know, let's figure it out together\" out loud.",
+      "Share one mistake you made this month.",
+      "Don't fix their code silently, and don't say \"just Google it\". They'll get AI slop instead.",
+    ],
+  },
+  {
+    number: 24,
+    act: "4. Three levels",
     name: "People who teach",
     steps: [{ kind: "statement", text: "Teach how you decide and debug" }],
     notes: [
@@ -341,7 +467,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 24,
+    number: 25,
     act: "4. Three levels",
     name: "What we owe each other, check-in 3",
     steps: [{ kind: "statement", text: "What we owe each other" }, { kind: "checkin", checkin: 3 }],
@@ -354,7 +480,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 25,
+    number: 26,
     act: "5. From the inside",
     name: "What still lands",
     steps: [{ kind: "drawing", drawing: "formats", caption: "What still lands" }],
@@ -367,7 +493,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 26,
+    number: 27,
     act: "5. From the inside",
     name: "Local content",
     steps: [
@@ -376,6 +502,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "32 million",
         line: "developers on GitHub in India, second only to the US",
         source: "GitHub Octoverse 2026, via Digit",
+        sourceHref: SRC.octoverse,
         drawing: "map",
       },
     ],
@@ -387,7 +514,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 27,
+    number: 28,
     act: "5. From the inside",
     name: "AI slop",
     steps: [
@@ -396,6 +523,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "25%",
         line: "of pull requests to open source are estimated to be AI slop",
         source: "Linux Foundation Research, October 2026",
+        sourceHref: SRC.linuxFoundation,
         drawing: "slop",
       },
     ],
@@ -406,7 +534,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 28,
+    number: 29,
     act: "5. From the inside",
     name: "My mistake",
     steps: [{ kind: "statement", text: "I used to start from the product" }],
@@ -417,7 +545,19 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 29,
+    number: 30,
+    act: "Close",
+    name: "What I know, and what I don't",
+    steps: [{ kind: "statement", text: "What I know, and what I don't" }],
+    notes: [
+      "\"I can't tell you every job is safe. I don't know what 2030 looks like.\"",
+      "\"What I do know: Europe is millions of developers short. Learning still works when you ask why. And in my own work this year, the hard parts were still mine.\"",
+      "\"AI brings my creativity to the work. It doesn't come up with what I can't think of.\"",
+      "Slow, steady, no jokes on this one.",
+    ],
+  },
+  {
+    number: 31,
     act: "Close",
     name: "Check-in 4, before and after",
     steps: [{ kind: "checkin", checkin: 4 }, { kind: "compare" }],
@@ -429,24 +569,25 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 30,
+    number: 32,
     act: "Close",
-    name: "The developer at 11pm",
+    name: "The developer at 11pm, then applause",
     steps: [
       {
         kind: "drawing",
         drawing: "night-together",
         caption: "Today, talk to someone you don't know in the hallway",
+        qr: { href: RESOURCES_PATH, label: "Slides and sources" },
       },
+      { kind: "applause" },
     ],
     notes: [
-      "Return to the developer from slide 7. Everyone here can be the person who helps them.",
-      "AI brings your creativity to the work. It does not come up with what you can't think of.",
+      "Return to the developer from slide 6. Everyone here can be the person who helps them.",
       "This week: help one person learn one thing. Answer a question, write down what you learned, or ask someone why.",
       "\"Before you open your laptop, find one person you don't know and ask what they're working on.\"",
-      "Resources QR code: TBA.",
-      "Leave this slide up through Q&A. The next-step cards stay on their phones, so they can come back to them later.",
-      "Last line, quiet: \"The work still matters. Thank you.\"",
+      "The QR code opens the phone page with every source and link.",
+      "Next click: applause. \"The work still matters. Give yourselves a round of applause, with your hands and on your phones.\" Clap first.",
+      "Leave the applause slide up through Q&A. The next-step cards stay on their phones.",
     ],
   },
 ];
@@ -456,7 +597,7 @@ export function stepCount(slide: number): number {
 }
 
 /** The position from which phones show the takeaway cards (after check-in 4). */
-export const TAKEAWAYS_FROM = { slide: 29, step: 1 } as const;
+export const TAKEAWAYS_FROM = { slide: 31, step: 1 } as const;
 
 export type Takeaway = Readonly<{ id: string; label: string; steps: readonly string[] }>;
 
@@ -468,6 +609,7 @@ export const TAKEAWAYS: readonly Takeaway[] = [
     steps: [
       "Pick a small project you want for yourself. Before you start, write one page: what it does, what it won't do, and what done means.",
       "Build it with AI, and ask why at every step. Put the page in the repository next to the code.",
+      "Go to one meetup this month and ask someone what they're building.",
     ],
   },
   {
@@ -475,6 +617,7 @@ export const TAKEAWAYS: readonly Takeaway[] = [
     label: "I'm early in my career",
     steps: [
       "Try it yourself first. Then ask AI why it works and what would break it.",
+      "Talk to more people: one question to a senior every week, and the hallway track at every event.",
       "Commit the spec or PRD with your side projects, so a hiring manager can read how you think.",
       "Find one open source project and send a small change with a clear explanation.",
     ],
@@ -483,6 +626,7 @@ export const TAKEAWAYS: readonly Takeaway[] = [
     id: "experienced",
     label: "I'm an experienced developer",
     steps: [
+      "Book 30 minutes of pairing with your most junior teammate this week.",
       "On your next code review, ask for the spec before you read the code.",
       "When a junior asks you something, show them how you found the answer as well as the answer.",
     ],
@@ -507,3 +651,61 @@ export const TAKEAWAYS: readonly Takeaway[] = [
 ];
 
 export const TAKEAWAY_TODAY = "Today: talk to someone you don't know in the hallway.";
+
+export type Resource = Readonly<{ label: string; href: string }>;
+export type ResourceGroup = Readonly<{ title: string; items: readonly Resource[] }>;
+
+/** Every source and link in the talk, shown as tappable links on the phone page. */
+export const RESOURCES: readonly ResourceGroup[] = [
+  {
+    title: "From Salih",
+    items: [
+      { label: "Building an Agent Friendly Personal Website with Specs", href: "https://dev.to/aws/building-an-agent-friendly-personal-website-with-specs-11b4" },
+      { label: "7 Tips to Make Your AI Agent More Predictable", href: "https://dev.to/aws/7-tips-to-make-your-ai-agent-more-predictable-1ga4" },
+      { label: "salih.dev", href: "https://salih.dev/" },
+      { label: "Matt Pocock's skills, including grill-me", href: "https://github.com/mattpocock/skills" },
+    ],
+  },
+  {
+    title: "Jobs and the market",
+    items: [
+      { label: "Indeed Hiring Lab: the European data centre build-out (Sep 2026)", href: SRC.indeedEurope },
+      { label: "Indeed Hiring Lab: UK labour market snapshot (Sep 2026)", href: SRC.indeedUk },
+      { label: "Eurostat: ICT specialists in employment", href: SRC.eurostatIct },
+      { label: "Eurostat: towards the Digital Decade targets", href: SRC.eurostatDigitalDecade },
+      { label: "Indeed Hiring Lab: AI and job postings (Jul 2026)", href: SRC.indeedUs },
+      { label: "Indeed Hiring Lab: the labor market is tilting toward seniority (Jul 2026)", href: SRC.indeedSeniority },
+      { label: "Yale Budget Lab: AI labor market tracker", href: "https://interactives.budgetlab.yale.edu/tools/ai-labor-market-tracker/" },
+      { label: "Stanford Digital Economy Lab: Canaries in the Coal Mine (Aug 2026)", href: "https://digitaleconomy.stanford.edu/news/canariesaug26/" },
+    ],
+  },
+  {
+    title: "Learning and AI",
+    items: [
+      { label: "Anthropic: how AI assistance affects coding skills, via InfoQ (Jan 2026)", href: SRC.anthropic },
+      { label: "METR: experienced developers and AI tools (2025)", href: "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" },
+      { label: "Bjork and Bjork: desirable difficulties (2020)", href: "https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2021/01/RABjorkELBjorkJARMAC2020ForPostingSingleSpaced.pdf" },
+      { label: "Stack Overflow: how often people copy and paste (2021)", href: SRC.stackOverflowCopy },
+      { label: "Fischer et al.: Stack Overflow Considered Harmful? (2017)", href: "https://arxiv.org/abs/1710.03135v1" },
+    ],
+  },
+  {
+    title: "Content, noise and community",
+    items: [
+      { label: "Graphite: AI now writes as many online articles as humans", href: SRC.graphite },
+      { label: "Graphite: AI content and search", href: "https://graphite.io/five-percent/research/ai-content-and-search" },
+      { label: "Linux Foundation Research: GenAI and open source (Oct 2026)", href: SRC.linuxFoundation },
+      { label: "Daniel Stenberg: the end of the curl bug bounty", href: "https://daniel.haxx.se/blog/2026/01/26/the-end-of-the-curl-bug-bounty/" },
+      { label: "GitHub Octoverse 2026, via Digit", href: SRC.octoverse },
+      { label: "Guo: non-native English speakers learning programming (CHI 2018)", href: "https://pg.ucsd.edu/publications/non-native-english-speakers-learning-programming_CHI-2018.pdf" },
+      { label: "GitHub: Copilot generally available (Jun 2022)", href: "https://github.blog/news-insights/product-news/github-copilot-is-generally-available-to-all-developers/" },
+    ],
+  },
+  {
+    title: "The headlines on slides 6 and 9",
+    items: [...NOISE_HEADLINES, ...QUIET_HEADLINES].map((h) => ({
+      label: `${h.text} (${h.outlet}, ${h.date})`,
+      href: h.href,
+    })),
+  },
+];

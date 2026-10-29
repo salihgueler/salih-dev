@@ -15,9 +15,9 @@ export const MOODS: readonly Mood[] = [0, 1, 2, 3, 4];
 export const MOOD_LABELS: Readonly<Record<Mood, string>> = {
   0: "scared",
   1: "worried",
-  2: "neutral",
+  2: "unsure",
   3: "calm",
-  4: "excited",
+  4: "hopeful",
 };
 
 /** The five drawn live reactions. */
@@ -53,6 +53,9 @@ export type DrawingId =
   | "megaphones"
   | "postings"
   | "copy-paste"
+  | "doubt"
+  | "headlines-noise"
+  | "headlines-quiet"
   | "open-lock"
   | "site"
   | "spec"
@@ -82,6 +85,8 @@ export type Screen =
       figure: string;
       line: string;
       source: string;
+      /** Link for the source, clickable from the presenter's screen. */
+      sourceHref?: string;
       drawing?: DrawingId;
       /** The drawing leads and the number supports it (used for charts). */
       drawingFirst?: boolean;
@@ -90,7 +95,9 @@ export type Screen =
     }>
   | Readonly<{ kind: "statement"; text: string }>
   | Readonly<{ kind: "checkin"; checkin: CheckinNumber }>
-  | Readonly<{ kind: "compare" }>;
+  | Readonly<{ kind: "compare" }>
+  /** The closing round of applause: a big clap and a live clap count. */
+  | Readonly<{ kind: "applause" }>;
 
 export type Slide = Readonly<{
   /** 1-based slide number, matching the outline. */

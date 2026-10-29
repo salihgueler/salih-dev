@@ -22,7 +22,7 @@ const { slide } = Astro.props;
 <script>
   import { LocalChannel } from "../lib/talk-live/channel";
   import { bindNavigationKeys, fitStage } from "../lib/talk-live/navigation";
-  import { renderScreen, floatReaction, updateLive } from "../lib/talk-live/render";
+  import { renderScreen, floatReaction, updateLive, countClap } from "../lib/talk-live/render";
   import { SLIDES, TALK_BASE } from "../lib/talk-live/slides";
   import { INITIAL_STATE } from "../lib/talk-live/state";
   import type { LiveState, Mood } from "../lib/talk-live/types";
@@ -124,7 +124,11 @@ const { slide } = Astro.props;
       show(channel.state());
     });
     channel.onState(show);
-    channel.onReaction((event) => floatReaction(reactions, event.kind));
+    channel.onReaction((event) => {
+      floatReaction(reactions, event.kind);
+      const current = slot.firstElementChild;
+      if (event.kind === "clap" && current instanceof HTMLElement) countClap(current);
+    });
     bindNavigationKeys(channel);
 
     window.addEventListener("keydown", (event) => {
