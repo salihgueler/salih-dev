@@ -63,13 +63,18 @@ export function drawDots(
   target.setAttribute("viewBox", `0 0 ${width} ${height}`);
   const now = stats(answers);
   const before = baseline ? stats(baseline) : null;
-  const perRow = 10;
-  const rows = 18;
   const biggest = Math.max(1, ...MOODS.map((m) => Math.max(now.counts[m], before?.counts[m] ?? 0)));
-  const perDot = Math.max(1, Math.ceil(biggest / (perRow * rows)));
   const colWidth = width / 5;
-  const r = 13;
   const floor = height - 40;
+  // Small rooms get fewer, bigger dots per row; big rooms pack in and, past
+  // what fits, one dot stands for several answers.
+  const perRow = biggest <= 25 ? 5 : 10;
+  const maxRows = perRow === 5 ? 9 : 18;
+  const perDot = Math.max(1, Math.ceil(biggest / (perRow * maxRows)));
+  const rowsNeeded = Math.max(1, Math.ceil(biggest / perDot / perRow));
+  const byWidth = (colWidth - 40) / (perRow * 2);
+  const byHeight = (floor - 20) / (rowsNeeded * 2);
+  const r = Math.max(9, Math.min(26, byWidth, byHeight));
 
   const ground = document.createElementNS(SVG_NS, "line");
   ground.setAttribute("x1", "0");
@@ -95,7 +100,7 @@ export function drawDots(
       const wobble = ((i * 37 + mood * 11) % 7) - 3;
       dot.setAttribute("cx", String(x + wobble * 0.4));
       dot.setAttribute("cy", String(y + wobble * 0.3));
-      dot.setAttribute("r", String(r - 2 + (wobble % 2) * 0.6));
+      dot.setAttribute("r", String(r * 0.85 + (wobble % 2) * 0.6));
       if (i < filled) {
         dot.setAttribute("fill", mood >= 3 ? ACCENT : INK);
       } else {
