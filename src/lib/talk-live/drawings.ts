@@ -367,6 +367,7 @@ function postings(svg: SVGSVGElement): void {
   ];
   k.curve(points, { strokeWidth: 3.2 });
   k.circle(xAt(2022.3), 90, 22, { stroke: ACCENT, fill: ACCENT, fillStyle: "solid" });
+  k.text(xAt(2022.3) - 30, 52, "2022 peak", 22, { anchor: "end", fill: MUTED });
   // ChatGPT flag, after the fall began
   const fx = xAt(2022.9);
   k.line(fx, base, fx, 120, { stroke: ACCENT, strokeWidth: 2.4 });
@@ -412,6 +413,29 @@ function copyPaste(svg: SVGSVGElement): void {
   k.text(870, 245, "Same risk:\nshipping code\nnobody\nunderstood", 20, { weight: 600 });
   k.arrow(586, 105, 752, 195);
   k.arrow(676, 345, 752, 290);
+}
+
+function openLock(svg: SVGSVGElement): void {
+  clear(svg, 1000, 520);
+  const k = new Sketch(svg, 850);
+  // a phone
+  k.rect(120, 20, 280, 480);
+  k.line(220, 46, 300, 46, { strokeWidth: 2 });
+  k.circle(260, 470, 22, { strokeWidth: 2 });
+  for (let i = 0; i < 5; i++) k.squiggle(150, 90 + i * 34, 210, FAINT);
+  // the pasted snippet, stuck on at an angle
+  const snippet = k.group({ transform: "rotate(-6 300 330)" });
+  snippet.rect(170, 260, 300, 150, { fill: "#ffffff", fillStyle: "solid" });
+  snippet.text(190, 290, "copied from", 18, { anchor: "start", fill: MUTED });
+  snippet.text(190, 314, "Stack Overflow", 18, { anchor: "start", fill: MUTED });
+  snippet.squiggle(190, 350, 240, INK);
+  snippet.squiggle(190, 380, 180, INK);
+  // an open padlock
+  k.rect(620, 250, 220, 170, { stroke: ACCENT, strokeWidth: 3, ...hatch(ACCENT, 11) });
+  k.path("M 660 250 L 660 170 Q 660 100 730 100 Q 800 100 800 170 L 800 190", { stroke: ACCENT, strokeWidth: 4 });
+  k.circle(730, 320, 30, { stroke: INK, fill: INK, fillStyle: "solid" });
+  k.line(730, 330, 730, 370, { strokeWidth: 5 });
+  k.arrow(470, 320, 600, 320, { stroke: MUTED });
 }
 
 function site(svg: SVGSVGElement): void {
@@ -617,6 +641,8 @@ export function drawDrawing(svg: SVGSVGElement, id: DrawingId, reveal = 5): void
       return postings(svg);
     case "copy-paste":
       return copyPaste(svg);
+    case "open-lock":
+      return openLock(svg);
     case "site":
       return site(svg);
     case "spec":

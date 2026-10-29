@@ -119,7 +119,8 @@ function faceRow(): HTMLElement {
 }
 
 function checkinScreen(state: LiveState, n: 1 | 2 | 3 | 4, slideNumber: number): HTMLElement {
-  const root = el("div", "tl-screen tl-checkin");
+  // Check-in 1 is where the room joins, so its QR code leads the slide.
+  const root = el("div", `tl-screen tl-checkin${n === 1 ? " tl-checkin-first" : ""}`);
   const plot = svg("tl-dots");
   plot.dataset.live = "dots";
   drawDots(plot, state.answers[n], n > 1 ? state.answers[1] : null);
@@ -191,13 +192,15 @@ export function renderScreen(state: LiveState): HTMLElement {
       return root;
     }
     case "number": {
-      const root = el("div", `tl-screen tl-number${screen.drawing ? " tl-number-art" : ""}`);
+      const layout = screen.drawingFirst ? " tl-number-chart" : screen.drawing ? " tl-number-art" : "";
+      const root = el("div", `tl-screen tl-number${layout}`);
       const text = el("div", "tl-number-text");
       text.append(
         el("p", `tl-figure${screen.figure.length > 6 ? " tl-figure-long" : ""}`, screen.figure),
         el("p", "tl-figure-line", screen.line),
-        el("p", "tl-source", screen.source),
       );
+      if (screen.ask) text.appendChild(el("p", "tl-ask", screen.ask));
+      text.appendChild(el("p", "tl-source", screen.source));
       root.appendChild(text);
       if (screen.drawing) {
         const art = svg("tl-art tl-art-side");

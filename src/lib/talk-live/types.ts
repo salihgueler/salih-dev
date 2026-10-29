@@ -53,6 +53,7 @@ export type DrawingId =
   | "megaphones"
   | "postings"
   | "copy-paste"
+  | "open-lock"
   | "site"
   | "spec"
   | "loop"
@@ -82,6 +83,10 @@ export type Screen =
       line: string;
       source: string;
       drawing?: DrawingId;
+      /** The drawing leads and the number supports it (used for charts). */
+      drawingFirst?: boolean;
+      /** One short accent line: what to do with the number. */
+      ask?: string;
     }>
   | Readonly<{ kind: "statement"; text: string }>
   | Readonly<{ kind: "checkin"; checkin: CheckinNumber }>

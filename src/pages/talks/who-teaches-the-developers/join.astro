@@ -1,6 +1,6 @@
 ---
 import TalkLayout from "../../../layouts/TalkLayout.astro";
-import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
+import { CHECKIN_QUESTION, TAKEAWAY_TODAY, TALK_TITLE } from "../../../lib/talk-live/slides";
 ---
 
 <TalkLayout
@@ -30,6 +30,20 @@ import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
       <p class="tlj-body">You can change it until the next slide. The next check-in comes in about 15 minutes.</p>
       <button class="tl-button" type="button" data-change>Change my answer</button>
     </section>
+
+    <section data-view="takeaway" hidden>
+      <h1 class="tlj-title">Your next step</h1>
+      <div data-takeaway-pick>
+        <p class="tlj-body">Where are you right now?</p>
+        <div class="tlj-choices" data-takeaway-choices></div>
+      </div>
+      <div data-takeaway-card hidden>
+        <p class="tlj-kicker" data-takeaway-label></p>
+        <ol class="tlj-steps" data-takeaway-steps></ol>
+        <p class="tlj-today">{TAKEAWAY_TODAY}</p>
+        <button class="tl-button tl-button-quiet" type="button" data-takeaway-change>Pick another</button>
+      </div>
+    </section>
   </main>
 
   <nav class="tlj-react" data-react aria-label="Reactions">
@@ -51,6 +65,7 @@ import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
 <script>
   import { LocalChannel, clientId } from "../../../lib/talk-live/channel";
   import { drawFace, drawReaction } from "../../../lib/talk-live/drawings";
+  import { TAKEAWAYS, TAKEAWAYS_FROM } from "../../../lib/talk-live/slides";
   import { MOODS, MOOD_LABELS, REACTIONS, REACTION_LABELS } from "../../../lib/talk-live/types";
   import type { LiveState, Mood } from "../../../lib/talk-live/types";
 
@@ -61,6 +76,7 @@ import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
     waiting: document.querySelector<HTMLElement>('[data-view="waiting"]'),
     checkin: document.querySelector<HTMLElement>('[data-view="checkin"]'),
     thanks: document.querySelector<HTMLElement>('[data-view="thanks"]'),
+    takeaway: document.querySelector<HTMLElement>('[data-view="takeaway"]'),
   };
   const faces = document.querySelector<HTMLFieldSetElement>("[data-faces]");
   const send = document.querySelector<HTMLButtonElement>("[data-send]");
@@ -122,7 +138,10 @@ import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
       const open = state.openCheckin;
       if (!open) {
         editing = false;
-        showView("waiting");
+        const atEnd =
+          state.slide > TAKEAWAYS_FROM.slide ||
+          (state.slide === TAKEAWAYS_FROM.slide && state.step >= TAKEAWAYS_FROM.step);
+        showView(atEnd ? "takeaway" : "waiting");
         return;
       }
       const mine = state.answers[open][me];
@@ -151,6 +170,50 @@ import { CHECKIN_QUESTION, TALK_TITLE } from "../../../lib/talk-live/slides";
       editing = true;
       render(channel.state());
     });
+
+    // Takeaway cards: the visitor picks where they are; the choice is kept on this phone.
+    const pickBox = document.querySelector<HTMLElement>("[data-takeaway-pick]");
+    const choices = document.querySelector<HTMLElement>("[data-takeaway-choices]");
+    const card = document.querySelector<HTMLElement>("[data-takeaway-card]");
+    const cardLabel = document.querySelector<HTMLElement>("[data-takeaway-label]");
+    const cardSteps = document.querySelector<HTMLOListElement>("[data-takeaway-steps]");
+    const cardChange = document.querySelector<HTMLButtonElement>("[data-takeaway-change]");
+    const TAKEAWAY_KEY = "talk-live:takeaway";
+
+    const showTakeaway = (id: string | null): void => {
+      if (!pickBox || !card || !cardLabel || !cardSteps) return;
+      const chosen = TAKEAWAYS.find((t) => t.id === id);
+      pickBox.hidden = chosen !== undefined;
+      card.hidden = chosen === undefined;
+      if (!chosen) return;
+      cardLabel.textContent = chosen.label;
+      cardSteps.replaceChildren(
+        ...chosen.steps.map((step) => {
+          const li = document.createElement("li");
+          li.textContent = step;
+          return li;
+        }),
+      );
+    };
+
+    if (choices) {
+      for (const takeaway of TAKEAWAYS) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "tlj-choice";
+        button.textContent = takeaway.label;
+        button.addEventListener("click", () => {
+          localStorage.setItem(TAKEAWAY_KEY, takeaway.id);
+          showTakeaway(takeaway.id);
+        });
+        choices.appendChild(button);
+      }
+    }
+    cardChange?.addEventListener("click", () => {
+      localStorage.removeItem(TAKEAWAY_KEY);
+      showTakeaway(null);
+    });
+    showTakeaway(localStorage.getItem(TAKEAWAY_KEY));
 
     render(channel.state());
     channel.onState(render);

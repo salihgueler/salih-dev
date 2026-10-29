@@ -122,9 +122,10 @@ export const SLIDES: readonly Slide[] = [
       {
         kind: "number",
         figure: "27.5%",
-        line: "fewer US software job postings than in February 2020",
+        line: "fewer US software job postings than in February 2020. The fall began before ChatGPT.",
         source: "Indeed Hiring Lab, July 2026",
         drawing: "postings",
+        drawingFirst: true,
       },
     ],
     notes: [
@@ -175,16 +176,10 @@ export const SLIDES: readonly Slide[] = [
     number: 11,
     act: "2. We always copy-pasted",
     name: "Sometimes it cost us",
-    steps: [
-      {
-        kind: "number",
-        figure: "15.4%",
-        line: "of 1.3 million Android apps had security code copied from Stack Overflow",
-        source: "Fischer et al., IEEE S&P 2017",
-      },
-    ],
+    steps: [{ kind: "drawing", drawing: "open-lock", caption: "Sometimes the copy cost us" }],
     notes: [
-      "97.9% of those apps had at least one insecure snippet.",
+      "15.4% of 1.3 million Android apps contained security code copied from Stack Overflow, and 97.9% of those had at least one insecure snippet (Fischer et al., IEEE S&P 2017).",
+      "One breath: people copied code that worked, shipped it, and it was insecure.",
       "Optional cut if you run long.",
     ],
   },
@@ -268,8 +263,8 @@ export const SLIDES: readonly Slide[] = [
     steps: [
       {
         kind: "number",
-        figure: "50% vs 67%",
-        line: "quiz scores after learning a new library with AI, and by hand",
+        figure: "67% vs 50%",
+        line: "quiz scores after learning a new library by hand, and with AI",
         source: "Anthropic, January 2026, via InfoQ",
       },
     ],
@@ -285,13 +280,13 @@ export const SLIDES: readonly Slide[] = [
     steps: [
       {
         kind: "number",
-        figure: "65 to 86%",
-        line: "quiz scores for developers who asked AI why it works",
+        figure: "86% vs 39%",
+        line: "top quiz scores: asked AI why it works, or only had it write the code",
         source: "Anthropic, January 2026, via InfoQ",
       },
     ],
     notes: [
-      "Developers who only had AI write the code: 24 to 39%.",
+      "The full ranges: 65 to 86% for asking why, 24 to 39% for only having it write the code. The slide shows the top of each range.",
       "The turning point. Slow down and smile.",
     ],
   },
@@ -326,6 +321,7 @@ export const SLIDES: readonly Slide[] = [
         figure: "69.3%",
         line: "of US software job postings were senior roles in early 2026",
         source: "Indeed Hiring Lab, July 2026",
+        ask: "Keep hiring juniors",
       },
     ],
     notes: [
@@ -456,3 +452,56 @@ export const SLIDES: readonly Slide[] = [
 export function stepCount(slide: number): number {
   return SLIDES[slide - 1]?.steps.length ?? 1;
 }
+
+/** The position from which phones show the takeaway cards (after check-in 4). */
+export const TAKEAWAYS_FROM = { slide: 29, step: 1 } as const;
+
+export type Takeaway = Readonly<{ id: string; label: string; steps: readonly string[] }>;
+
+/** One card per audience, shown on phones at the end of the talk. */
+export const TAKEAWAYS: readonly Takeaway[] = [
+  {
+    id: "learning",
+    label: "I'm learning to code",
+    steps: [
+      "Pick a small project you want for yourself. Before you start, write one page: what it does, what it won't do, and what done means.",
+      "Build it with AI, and ask why at every step. Put the page in the repository next to the code.",
+    ],
+  },
+  {
+    id: "early",
+    label: "I'm early in my career",
+    steps: [
+      "Try it yourself first. Then ask AI why it works and what would break it.",
+      "Commit the spec or PRD with your side projects, so a hiring manager can read how you think.",
+      "Find one open source project and send a small change with a clear explanation.",
+    ],
+  },
+  {
+    id: "experienced",
+    label: "I'm an experienced developer",
+    steps: [
+      "On your next code review, ask for the spec before you read the code.",
+      "When a junior asks you something, show them how you found the answer as well as the answer.",
+    ],
+  },
+  {
+    id: "lead",
+    label: "I lead a team or hire",
+    steps: [
+      "Keep hiring juniors. Seniors come from juniors.",
+      "Make the spec or PRD part of your team's review.",
+      "Give new people real problems and time to struggle with them.",
+    ],
+  },
+  {
+    id: "teach",
+    label: "I teach or make content",
+    steps: [
+      "Start your next workshop, talk or post from a problem people have. Bring the product in as one way to solve it.",
+      "Let learners write a spec for something they need, then coach them while they build it.",
+    ],
+  },
+];
+
+export const TAKEAWAY_TODAY = "Today: talk to someone you don't know in the hallway.";

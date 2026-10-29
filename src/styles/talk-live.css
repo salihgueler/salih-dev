@@ -209,6 +209,72 @@ html.tl :focus-visible {
   font-size: 46px;
 }
 
+/* Chart leads, number supports it (slide 8) */
+.tl-number-chart .tl-art-side {
+  left: 80px;
+  top: 90px;
+  width: 1120px;
+  height: 640px;
+}
+
+.tl-number-chart .tl-number-text {
+  left: 1260px;
+  top: 150px;
+  width: 560px;
+}
+
+.tl-number-chart .tl-figure {
+  font-size: 160px;
+}
+
+.tl-number-chart .tl-figure-line {
+  margin-top: 32px;
+  font-size: 34px;
+}
+
+.tl-ask {
+  margin: 36px 0 0;
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--tl-accent);
+}
+
+/* Check-in 1: the QR code leads, because this is where everyone joins */
+.tl-checkin.tl-checkin-first .tl-dots,
+.tl-checkin.tl-checkin-first .tl-faces {
+  left: 120px;
+  width: 1120px;
+}
+
+.tl-checkin.tl-checkin-first .tl-dots {
+  height: 392px;
+  top: 258px;
+}
+
+.tl-checkin.tl-checkin-first .tl-qr {
+  top: 80px;
+  right: 120px;
+  width: 460px;
+}
+
+.tl-checkin.tl-checkin-first .tl-qr-code {
+  width: 460px;
+  height: 460px;
+}
+
+.tl-checkin.tl-checkin-first .tl-qr-label {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--tl-ink);
+  white-space: pre-line;
+  word-break: normal;
+}
+
+.tl-checkin.tl-checkin-first .tl-count {
+  left: 120px;
+}
+
 .tl-art-side {
   left: 1020px;
   top: 200px;
@@ -610,6 +676,64 @@ html.tl h1 {
 .tlj-send:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.tlj-choices {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.tlj-choice {
+  appearance: none;
+  text-align: left;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 16px 18px;
+  border: 2px solid var(--tl-ink);
+  border-radius: 12px;
+  background: var(--tl-bg);
+  color: var(--tl-ink);
+  cursor: pointer;
+  transition: background 0.2s var(--tl-ease), color 0.2s var(--tl-ease);
+}
+
+.tlj-choice:hover,
+.tlj-choice:active {
+  background: var(--tl-ink);
+  color: var(--tl-bg);
+}
+
+.tlj-steps {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.tlj-steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  font-size: 17px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+.tlj-steps li::before {
+  content: counter(step);
+  font-weight: 700;
+  color: var(--tl-accent);
+}
+
+.tlj-today {
+  margin: 8px 0 24px;
+  padding-top: 16px;
+  border-top: 2px solid var(--tl-ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .tlj-react {
