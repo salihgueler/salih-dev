@@ -568,28 +568,6 @@ export const SLIDES: readonly Slide[] = [
       "Phones now show a next-step card. Tell the room: \"Look at your phone. Pick where you are, and you get one thing to do this week.\"",
     ],
   },
-  {
-    number: 32,
-    act: "Close",
-    name: "The developer at 11pm, then applause",
-    steps: [
-      {
-        kind: "drawing",
-        drawing: "night-together",
-        caption: "Today, talk to someone you don't know in the hallway",
-        qr: { href: RESOURCES_PATH, label: "Slides and sources" },
-      },
-      { kind: "applause" },
-    ],
-    notes: [
-      "Return to the developer from slide 6. Everyone here can be the person who helps them.",
-      "This week: help one person learn one thing. Answer a question, write down what you learned, or ask someone why.",
-      "\"Before you open your laptop, find one person you don't know and ask what they're working on.\"",
-      "The QR code opens the phone page with every source and link.",
-      "Next click: applause. \"The work still matters. Give yourselves a round of applause, with your hands and on your phones.\" Clap first.",
-      "Leave the applause slide up through Q&A. The next-step cards stay on their phones.",
-    ],
-  },
 ];
 
 export function stepCount(slide: number): number {
