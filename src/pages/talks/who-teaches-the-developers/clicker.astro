@@ -1,0 +1,173 @@
+---
+import TalkLayout from "../../../layouts/TalkLayout.astro";
+import { TALK_TITLE } from "../../../lib/talk-live/slides";
+---
+
+<TalkLayout
+  title={`Clicker | ${TALK_TITLE}`}
+  description="A phone clicker for the live talk slides, with speaker notes."
+  noindex
+>
+  <main class="tlc">
+    <header class="tlc-head">
+      <span class="tlc-where" data-where></span>
+      <button class="tlc-clock" type="button" data-clock aria-label="Start or reset the clock">Start</button>
+    </header>
+
+    <section class="tlc-now">
+      <p class="tlc-act" data-act></p>
+      <h1 class="tlc-name" data-name></h1>
+      <p class="tlc-live" data-live></p>
+    </section>
+
+    <section class="tlc-notes-wrap" aria-label="Speaker notes">
+      <ul class="tlc-notes" data-notes></ul>
+      <p class="tlc-next" data-next></p>
+    </section>
+
+    <div class="tlc-tools">
+      <button class="tl-button" type="button" data-action="reactions" aria-pressed="true">Reactions on</button>
+      <button class="tl-button tl-button-quiet" type="button" data-action="jump">Go to slide</button>
+    </div>
+
+    <nav class="tlc-pad" aria-label="Slide controls">
+      <button class="tlc-back" type="button" data-action="previous" aria-label="Previous">Back</button>
+      <button class="tlc-forward" type="button" data-action="next" aria-label="Next">Next</button>
+    </nav>
+  </main>
+</TalkLayout>
+
+<script>
+  import { LocalChannel } from "../../../lib/talk-live/channel";
+  import { goNext, goPrevious, nextPosition } from "../../../lib/talk-live/navigation";
+  import { SLIDES } from "../../../lib/talk-live/slides";
+  import { stats } from "../../../lib/talk-live/state";
+  import type { LiveState } from "../../../lib/talk-live/types";
+
+  const q = <T extends Element>(selector: string): T | null => document.querySelector<T>(selector);
+  const where = q<HTMLElement>("[data-where]");
+  const act = q<HTMLElement>("[data-act]");
+  const name = q<HTMLElement>("[data-name]");
+  const live = q<HTMLElement>("[data-live]");
+  const notes = q<HTMLUListElement>("[data-notes]");
+  const next = q<HTMLElement>("[data-next]");
+  const clock = q<HTMLButtonElement>("[data-clock]");
+  const reactions = q<HTMLButtonElement>('[data-action="reactions"]');
+
+  if (where && act && name && live && notes && next && clock && reactions) {
+    const channel = new LocalChannel();
+
+    const render = (state: LiveState): void => {
+      const slide = SLIDES[state.slide - 1];
+      if (!slide) return;
+      const steps = slide.steps.length > 1 ? ` · ${state.step + 1}/${slide.steps.length}` : "";
+      where.textContent = `${slide.number} / ${SLIDES.length}${steps}`;
+      act.textContent = slide.act;
+      name.textContent = slide.name;
+      const open = state.openCheckin;
+      live.textContent = open ? `Check-in ${open} open · ${stats(state.answers[open]).total} answers` : "";
+      live.hidden = !open;
+      notes.replaceChildren(
+        ...slide.notes.map((note) => {
+          const li = document.createElement("li");
+          li.textContent = note;
+          return li;
+        }),
+      );
+      notes.scrollTop = 0;
+      const to = nextPosition(state);
+      const nextSlide = to ? SLIDES[to.slide - 1] : undefined;
+      next.textContent = nextSlide
+        ? `Next: ${nextSlide.name}${to && to.slide === state.slide ? " (next step)" : ""}`
+        : "Last slide";
+      reactions.setAttribute("aria-pressed", String(state.reactionsOn));
+      reactions.textContent = state.reactionsOn ? "Reactions on" : "Reactions off";
+    };
+
+    render(channel.state());
+    channel.onState(render);
+
+    // A short buzz confirms a tap without looking down.
+    const buzz = (): void => {
+      if ("vibrate" in navigator) navigator.vibrate(15);
+    };
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target.closest("[data-action]") : null;
+      switch (target?.getAttribute("data-action")) {
+        case "next":
+          goNext(channel);
+          buzz();
+          break;
+        case "previous":
+          goPrevious(channel);
+          buzz();
+          break;
+        case "reactions":
+          channel.send({ type: "reactions", on: !channel.state().reactionsOn });
+          break;
+        case "jump": {
+          const answer = window.prompt(`Go to slide (1 to ${SLIDES.length})`);
+          const number = Number(answer);
+          if (Number.isInteger(number) && number >= 1 && number <= SLIDES.length) {
+            channel.send({ type: "go", slide: number, step: 0 });
+          }
+          break;
+        }
+      }
+    });
+
+    // Swipe left for next, right for back, anywhere outside the notes.
+    let startX: number | null = null;
+    document.addEventListener("touchstart", (event) => {
+      const touch = event.touches[0];
+      startX = touch && !(event.target instanceof Element && event.target.closest("[data-notes]")) ? touch.clientX : null;
+    });
+    document.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches[0];
+      if (startX === null || !touch) return;
+      const dx = touch.clientX - startX;
+      startX = null;
+      if (Math.abs(dx) < 60) return;
+      if (dx < 0) goNext(channel);
+      else goPrevious(channel);
+      buzz();
+    });
+
+    // A paired Bluetooth keyboard or clicker still works.
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        goNext(channel);
+      } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        goPrevious(channel);
+      }
+    });
+
+    // Clock: tap to start, tap again to reset.
+    let started: number | null = null;
+    clock.addEventListener("click", () => {
+      started = started === null ? Date.now() : null;
+      if (started === null) clock.textContent = "Start";
+    });
+    window.setInterval(() => {
+      if (started === null) return;
+      const seconds = Math.floor((Date.now() - started) / 1000);
+      clock.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    }, 500);
+
+    // Keep the phone screen on while presenting, where the browser allows it.
+    const keepAwake = async (): Promise<void> => {
+      try {
+        if ("wakeLock" in navigator && document.visibilityState === "visible") {
+          await navigator.wakeLock.request("screen");
+        }
+      } catch {
+        // Not allowed (low battery, unsupported browser): the clicker still works.
+      }
+    };
+    void keepAwake();
+    document.addEventListener("visibilitychange", () => void keepAwake());
+  }
+</script>

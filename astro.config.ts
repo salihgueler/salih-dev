@@ -32,7 +32,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // The live talk's presenter and phone pages are tools, not documents.
-      filter: (page) => !/\/talks\/who-teaches-the-developers\/(present|join)\/$/.test(page),
+      filter: (page) => !/\/talks\/who-teaches-the-developers\/(present|join|clicker)\/$/.test(page),
     }),
   ],
   markdown: {

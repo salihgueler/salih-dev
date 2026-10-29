@@ -425,6 +425,7 @@ export const SLIDES: readonly Slide[] = [
       "Do not comment while people vote. 30 seconds.",
       "Next click shows check-in 1 next to check-in 4. Read the shift honestly.",
       "\"Forty minutes ago this room felt like I did in Tokyo in 2022.\"",
+      "Phones now show a next-step card. Tell the room: \"Look at your phone. Pick where you are, and you get one thing to do this week.\"",
     ],
   },
   {
@@ -444,6 +445,7 @@ export const SLIDES: readonly Slide[] = [
       "This week: help one person learn one thing. Answer a question, write down what you learned, or ask someone why.",
       "\"Before you open your laptop, find one person you don't know and ask what they're working on.\"",
       "Resources QR code: TBA.",
+      "Leave this slide up through Q&A. The next-step cards stay on their phones, so they can come back to them later.",
       "Last line, quiet: \"The work still matters. Thank you.\"",
     ],
   },
