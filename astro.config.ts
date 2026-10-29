@@ -31,8 +31,8 @@ export default defineConfig({
   ...(ssr ? { adapter: node({ mode: "middleware" }) } : {}),
   integrations: [
     sitemap({
-      // The live talk's presenter and phone pages are tools, not documents.
-      filter: (page) => !/\/talks\/who-teaches-the-developers\/(present|join|clicker)\/$/.test(page),
+      // The live talk's presenter, phone and per-slide pages are tools, not documents.
+      filter: (page) => !/\/talks\/who-teaches-the-developers\/(present|join|clicker|\d{1,2})\/$/.test(page),
     }),
   ],
   markdown: {

@@ -1,0 +1,30 @@
+---
+import type { GetStaticPaths } from "astro";
+
+import TalkScreen from "../../../components/TalkScreen.astro";
+import TalkLayout from "../../../layouts/TalkLayout.astro";
+import { SLIDES, TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
+
+/** One static page per slide, so the slide number is in the path. */
+export const getStaticPaths = (() =>
+  SLIDES.map((slide) => ({
+    params: { slide: String(slide.number) },
+    props: { number: slide.number, name: slide.name },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  number: number;
+  name: string;
+}
+
+const { number, name } = Astro.props;
+---
+
+<TalkLayout
+  title={`${number}. ${name} | ${TALK_TITLE}`}
+  description="Slides for Salih Güler's keynote on AI, learning and developer education, with live audience check-ins."
+  canonical={TALK_BASE}
+  noindex
+>
+  <TalkScreen slide={number} />
+</TalkLayout>

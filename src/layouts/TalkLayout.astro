@@ -11,10 +11,12 @@ interface Props {
   description: string;
   /** Presenter and phone pages are tools, not documents: keep them out of search. */
   noindex?: boolean;
+  /** Override the canonical path, e.g. per-slide pages point at the talk. */
+  canonical?: string;
 }
 
 const { title, description, noindex = false } = Astro.props;
-const canonical = canonicalUrl(Astro.url.pathname);
+const canonical = canonicalUrl(Astro.props.canonical ?? Astro.url.pathname);
 ---
 
 <!doctype html>
