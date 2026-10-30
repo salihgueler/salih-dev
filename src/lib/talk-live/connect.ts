@@ -1,10 +1,8 @@
+import { PresenterAuth } from "./auth";
 import { LocalChannel, type LiveChannel } from "./channel";
-import { EventsChannel, parseSnapshot, type Role, type Snapshot } from "./events-channel";
+import { EventsChannel, type Role } from "./events-channel";
 import type { EventsConfig } from "./events-socket";
 import { TALK_ID } from "./slides";
-
-/** The laptop server's routes for this talk (snapshot and control). */
-export const PRESENTER_API = `/api/live/${TALK_ID}`;
 
 const PRODUCTION_HOSTS = new Set(["salih.dev", "www.salih.dev"]);
 
@@ -12,7 +10,7 @@ function meta(name: string): string | null {
   return document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? null;
 }
 
-/** The public AppSync config the page was built (or served) with. */
+/** The public AppSync and sign-in config the page was built with. */
 function eventsConfig(): EventsConfig | null {
   const raw = meta("talk-live-config");
   if (raw === null) return null;
@@ -22,16 +20,13 @@ function eventsConfig(): EventsConfig | null {
     const v = value as Record<string, unknown>;
     if (typeof v.http !== "string" || typeof v.realtime !== "string" || typeof v.apiKey !== "string") return null;
     if (v.http === "" || v.realtime === "" || v.apiKey === "") return null;
-    return { http: v.http, realtime: v.realtime, apiKey: v.apiKey };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchSnapshot(): Promise<Snapshot | null> {
-  try {
-    const response = await fetch(`${PRESENTER_API}/snapshot`, { cache: "no-store" });
-    return response.ok ? parseSnapshot(await response.json()) : null;
+    return {
+      http: v.http,
+      realtime: v.realtime,
+      apiKey: v.apiKey,
+      ...(typeof v.authUrl === "string" && v.authUrl !== "" ? { authUrl: v.authUrl } : {}),
+      ...(typeof v.clientId === "string" && v.clientId !== "" ? { clientId: v.clientId } : {}),
+    };
   } catch {
     return null;
   }
@@ -40,21 +35,22 @@ async function fetchSnapshot(): Promise<Snapshot | null> {
 /**
  * Picks how this page talks to the others:
  *
- * - `<meta name="talk-live" content="presenter">`, which only the local
- *   `npm run talk:present` server adds: the live room, and this page may move
- *   the slides (the join page stays a phone);
- * - on salih.dev (or `content="network"` for a local test server): the live
- *   room, following only;
+ * - with the live config (salih.dev, or a page marked `talk-live=network` for
+ *   a local test server): the live room. A presenter page that is signed in
+ *   may move the slides; the join page is always a phone.
  * - otherwise (`npm run dev`, `astro preview`): one browser's tabs, for rehearsing.
  */
-export async function connectChannel(role: Exclude<Role, "presenter">): Promise<LiveChannel> {
-  const mode = meta("talk-live");
+export async function connectChannel(role: Role): Promise<LiveChannel> {
   const config = eventsConfig();
-  if (config && mode === "presenter" && role !== "phone") {
-    return new EventsChannel({ config, role: "presenter", talk: TALK_ID, api: PRESENTER_API, snapshot: await fetchSnapshot() });
-  }
-  if (config && (mode === "presenter" || mode === "network" || PRODUCTION_HOSTS.has(window.location.hostname))) {
-    return new EventsChannel({ config, role, talk: TALK_ID, api: PRESENTER_API, snapshot: null });
+  const live = meta("talk-live") === "network" || PRODUCTION_HOSTS.has(window.location.hostname);
+  if (config && live) {
+    const auth =
+      config.authUrl !== undefined && config.clientId !== undefined
+        ? new PresenterAuth({ authUrl: config.authUrl, clientId: config.clientId })
+        : null;
+    // Coming back from the sign-in page: finish it before joining.
+    if (auth && role !== "phone") await auth.finishSignIn();
+    return new EventsChannel({ config, role, talk: TALK_ID, auth });
   }
   if (PRODUCTION_HOSTS.has(window.location.hostname)) {
     console.error("talk-live: this page was built without the live config, so it can't join the room.");

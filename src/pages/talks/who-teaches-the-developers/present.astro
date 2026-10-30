@@ -44,6 +44,8 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
       <a class="tl-button" href={`${TALK_BASE}clicker/`} target="_blank" rel="noopener">Open clicker</a>
       <button class="tl-button tl-button-quiet" type="button" data-action="simulate">Simulate 40 answers</button>
       <button class="tl-button tl-button-quiet" type="button" data-action="reset">Reset rehearsal</button>
+      <button class="tl-button" type="button" data-action="sign-in" hidden>Sign in to present</button>
+      <button class="tl-button tl-button-quiet" type="button" data-action="sign-out" hidden>Sign out</button>
       <span class="tlp-status" data-status></span>
     </nav>
   </div>
@@ -80,11 +82,18 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
   function start(channel: LiveChannel): void {
     if (!(currentStage && nextStage && where && name && notes && status && clock && reactionsButton)) return;
 
-    // Read-only (salih.dev): the slides move from the presenter's laptop only.
+    // Signed out on salih.dev: follow only, and offer the presenter sign-in.
     if (!channel.canControl) {
       for (const button of document.querySelectorAll<HTMLButtonElement>(".tlp-controls button")) {
         if (button.dataset.action !== "start-clock") button.disabled = true;
       }
+    }
+    const signIn = document.querySelector<HTMLButtonElement>('[data-action="sign-in"]');
+    const signOut = document.querySelector<HTMLButtonElement>('[data-action="sign-out"]');
+    if (signIn && signOut && channel.canSignIn) {
+      signIn.hidden = channel.canControl;
+      signIn.disabled = false;
+      signOut.hidden = !channel.canControl;
     }
 
     let problem: string | null = null;
@@ -123,7 +132,7 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
       const counts = open
         ? `Check-in ${open} open · ${stats(state.answers[open]).total} answers`
         : `Check-ins: ${([1, 2, 3, 4] as const).map((n) => stats(state.answers[n]).total).join(" / ")} answers`;
-      status.textContent = problem ?? (channel.canControl ? counts : `${counts} · following the presenter`);
+      status.textContent = problem ?? (channel.canControl ? counts : `${counts} · following the talk`);
       status.classList.toggle("tlp-status-problem", problem !== null);
     };
 
@@ -167,6 +176,12 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
           break;
         case "reactions":
           channel.send({ type: "reactions", on: !state.reactionsOn });
+          break;
+        case "sign-in":
+          channel.signIn();
+          break;
+        case "sign-out":
+          channel.signOut();
           break;
         case "start-clock":
           started = Date.now();

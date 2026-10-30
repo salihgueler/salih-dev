@@ -677,7 +677,12 @@ test("adds no extra storage, identity, or public editor surface", () => {
   delivery.resourceCountIs("AWS::S3::Bucket", 2);
   delivery.resourceCountIs("AWS::IAM::User", 0);
   delivery.resourceCountIs("AWS::IAM::AccessKey", 0);
-  delivery.resourceCountIs("AWS::Cognito::UserPool", 0);
+  // One user pool: the live talk's presenter sign-in, which can only move a
+  // talk's slides on the Event API. The content API stays root-only.
+  delivery.resourceCountIs("AWS::Cognito::UserPool", 1);
+  delivery.hasResourceProperties("AWS::Cognito::UserPool", {
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
+  });
   delivery.resourceCountIs("AWS::Cognito::IdentityPool", 0);
   // The reader-counts, comments and live talk tables, all in the state stack.
   state.resourceCountIs("AWS::DynamoDB::GlobalTable", 3);

@@ -951,6 +951,7 @@ export class SalihDevDeliveryStack extends Stack {
     // --- Live talk real-time channel (talk-live feature) ---
     const talkLive = new TalkLiveEvents(this, "TalkLive", {
       table: props.talkLiveTable,
+      domainName: props.domainName,
     });
 
     const source = new s3assets.Asset(this, "ApplicationSource", {
@@ -1057,6 +1058,13 @@ export class SalihDevDeliveryStack extends Stack {
         },
         PUBLIC_TALK_LIVE_API_KEY: {
           value: talkLive.apiKey,
+        },
+        // The presenter sign-in (public client, no secret).
+        PUBLIC_TALK_LIVE_AUTH_URL: {
+          value: talkLive.authUrl,
+        },
+        PUBLIC_TALK_LIVE_CLIENT_ID: {
+          value: talkLive.clientId,
         },
       },
       logging: {

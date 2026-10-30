@@ -7,6 +7,9 @@ interface ImportMetaEnv {
   readonly PUBLIC_TALK_LIVE_REALTIME_URL?: string;
   /** Public by design: it ships in the join page. */
   readonly PUBLIC_TALK_LIVE_API_KEY?: string;
+  /** The presenter sign-in (Cognito hosted page) and its public client id. */
+  readonly PUBLIC_TALK_LIVE_AUTH_URL?: string;
+  readonly PUBLIC_TALK_LIVE_CLIENT_ID?: string;
 }
 
 interface ImportMeta {

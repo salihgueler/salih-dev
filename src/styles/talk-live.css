@@ -885,13 +885,22 @@ html.tl h1 {
   color: var(--tl-accent);
 }
 
-/* On a phone the clicker only follows: one quiet line where the pad was. */
+/* Signed out, the clicker only follows: one quiet line and a sign-in button. */
 .tlc-follow {
-  margin: 0;
+  display: grid;
+  gap: 10px;
   padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
   font-size: 15px;
   color: var(--tl-muted);
   border-top: 1px solid var(--tl-faint);
+}
+
+.tlc-follow[hidden] {
+  display: none;
+}
+
+.tlc-follow p {
+  margin: 0;
 }
 
 .tlc-notes-wrap {

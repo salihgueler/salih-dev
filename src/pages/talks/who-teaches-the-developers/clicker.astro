@@ -26,7 +26,10 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
       <p class="tlc-next" data-next></p>
     </section>
 
-    <p class="tlc-follow" data-follow hidden>Notes follow the laptop. Move the slides with the laptop's keyboard or a presentation clicker.</p>
+    <div class="tlc-follow" data-follow hidden>
+      <p>Following the talk. Sign in to move the slides from this phone.</p>
+      <button class="tl-button" type="button" data-action="sign-in">Sign in to present</button>
+    </div>
 
     <div class="tlc-tools" data-controls>
       <button class="tl-button" type="button" data-action="reactions" aria-pressed="true">Reactions on</button>
@@ -66,10 +69,12 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
 
   function start(channel: LiveChannel): void {
     if (!(where && act && name && live && problemLine && follow && notes && next && clock && reactions)) return;
-    // On a phone the slides move from the laptop; the clicker shows the notes.
+    // Signed out, the clicker only follows; it offers the presenter sign-in.
     if (!channel.canControl) {
       follow.hidden = false;
       for (const control of document.querySelectorAll<HTMLElement>("[data-controls]")) control.hidden = true;
+      const signIn = follow.querySelector<HTMLButtonElement>('[data-action="sign-in"]');
+      if (signIn) signIn.hidden = !channel.canSignIn;
     }
     channel.onProblem((message) => {
       problemLine.textContent = message ?? "";
@@ -120,6 +125,9 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
     document.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target.closest("[data-action]") : null;
       switch (target?.getAttribute("data-action")) {
+        case "sign-in":
+          channel.signIn();
+          break;
         case "next":
           goNext(channel);
           buzz();
@@ -146,7 +154,7 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
     let startX: number | null = null;
     document.addEventListener("touchstart", (event) => {
       const touch = event.touches[0];
-      startX = touch && !(event.target instanceof Element && event.target.closest("[data-notes]")) ? touch.clientX : null;
+      startX = touch && channel.canControl && !(event.target instanceof Element && event.target.closest("[data-notes]")) ? touch.clientX : null;
     });
     document.addEventListener("touchend", (event) => {
       const touch = event.changedTouches[0];

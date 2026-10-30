@@ -18,15 +18,17 @@ interface Props {
 const { title, description, noindex = false } = Astro.props;
 const canonical = canonicalUrl(Astro.props.canonical ?? Astro.url.pathname);
 
-// The live room's public AppSync config. The publisher build sets these from
-// the SalihDevDelivery stack; without them (npm run dev) the pages rehearse in
-// one browser. `npm run talk:present` injects its own copy.
+// The live room's public AppSync config and the presenter sign-in. The
+// publisher build sets these from the SalihDevDelivery stack; without them
+// (npm run dev) the pages rehearse in one browser.
 const liveHttp = import.meta.env.PUBLIC_TALK_LIVE_HTTP_URL ?? "";
 const liveRealtime = import.meta.env.PUBLIC_TALK_LIVE_REALTIME_URL ?? "";
 const liveApiKey = import.meta.env.PUBLIC_TALK_LIVE_API_KEY ?? "";
+const liveAuthUrl = import.meta.env.PUBLIC_TALK_LIVE_AUTH_URL ?? "";
+const liveClientId = import.meta.env.PUBLIC_TALK_LIVE_CLIENT_ID ?? "";
 const liveConfig =
   liveHttp !== "" && liveRealtime !== "" && liveApiKey !== ""
-    ? JSON.stringify({ http: liveHttp, realtime: liveRealtime, apiKey: liveApiKey })
+    ? JSON.stringify({ http: liveHttp, realtime: liveRealtime, apiKey: liveApiKey, authUrl: liveAuthUrl, clientId: liveClientId })
     : null;
 ---
 

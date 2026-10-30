@@ -8,15 +8,17 @@ import { REACTIONS } from "./types";
  * - `LocalChannel` (this file): every tab in one browser shares state through
  *   localStorage and a BroadcastChannel. It is what `npm run dev` uses, for
  *   rehearsing on one laptop.
- * - `NetworkChannel` (network-channel.ts): phones and the screen poll the
- *   `/api/live` endpoint; the presenter's laptop moves the slides through the
- *   local `npm run talk:present` server.
+ * - `EventsChannel` (events-channel.ts): on salih.dev, every page joins the
+ *   talk's AppSync Event API. The signed-in presenter moves the slides from any
+ *   device; everyone else follows.
  *
  * `connectChannel` (connect.ts) picks one. The pages only see this interface.
  */
 export interface LiveChannel {
-  /** Whether this page may move the slides. False on phones. */
+  /** Whether this page may move the slides. */
   readonly canControl: boolean;
+  /** Whether this page can offer a presenter sign-in. */
+  readonly canSignIn: boolean;
   state(): LiveState;
   send(command: LiveCommand): void;
   react(kind: ReactionKind): void;
@@ -28,6 +30,9 @@ export interface LiveChannel {
   onReaction(listener: (event: ReactionEvent) => void): () => void;
   /** A problem the presenter should see (null when it clears). */
   onProblem(listener: (message: string | null) => void): () => void;
+  /** Goes to the presenter sign-in, and comes back to this page. */
+  signIn(): void;
+  signOut(): void;
 }
 
 const STORAGE_KEY = "talk-live:who-teaches-the-developers:v1";
@@ -45,6 +50,8 @@ function randomId(): string {
 
 export class LocalChannel implements LiveChannel {
   readonly canControl = true;
+  /** Rehearsal in one browser needs no sign-in. */
+  readonly canSignIn = false;
   private current: LiveState;
   private readonly bus: BroadcastChannel;
   private readonly stateListeners = new Set<(state: LiveState) => void>();
@@ -109,6 +116,14 @@ export class LocalChannel implements LiveChannel {
   onProblem(): () => void {
     // Nothing between tabs of one browser can fail in a way worth showing.
     return () => undefined;
+  }
+
+  signIn(): void {
+    // Not needed: every tab of one browser may move the slides.
+  }
+
+  signOut(): void {
+    // Not needed: see signIn.
   }
 
   private load(): LiveState {

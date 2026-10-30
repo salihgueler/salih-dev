@@ -1,3 +1,4 @@
+import type { PresenterAuth } from "./auth";
 import type { LiveChannel } from "./channel";
 import { clientId, randomId } from "./channel";
 import { EventsSocket, type EventsConfig } from "./events-socket";
@@ -17,21 +18,23 @@ import { CHECKINS, MOODS, REACTIONS } from "./types";
  *
  * Feature: talk-live (DEPLOY.md section 14).
  *
- * - Every page holds one WebSocket. `/slides/<talk>` carries where the talk
- *   is; the presenter's laptop publishes it on every move and again every
- *   few seconds, so a phone that joins late catches up within seconds.
- * - Phones publish answers to `/answers/<talk>` and reactions to
- *   `/reactions/<talk>`. AppSync checks and stores each answer, then pushes it
- *   to the screens, which count them.
- * - Only the presenter's laptop moves the slides: `npm run talk:present`
- *   serves the pages on 127.0.0.1 and signs each move. On salih.dev the pages
- *   only follow.
+ * - Every page holds one WebSocket. `/slides/<talk>` carries where the talk is.
+ * - The presenter signs in on any device (Cognito) and moves the slides from
+ *   the screen, the presenter view or the clicker on salih.dev. Each move is
+ *   published with the sign-in token and stored as the talk's state.
+ * - A signed-in page also repeats the position every few seconds (a
+ *   heartbeat), so a phone that joins late catches up. When several are open,
+ *   whoever hears another's heartbeat waits, so about one goes out every 3 s.
+ * - Phones publish answers and reactions with the public key. AppSync checks
+ *   and stores each answer, then pushes it to the screens, which count them.
+ * - A page that opens reads the stored state (and a screen, the session's
+ *   answers) through `/sync/<talk>/<request>`.
  *
- * Every position carries a session id (a new one per Reset) and a `seq` that
- * only grows, so an old position that arrives late never moves a page back.
+ * Every position carries a session id (new per Reset) and a `seq` that only
+ * grows, so an old position that arrives late never moves a page back.
  */
 
-export type Role = "phone" | "viewer" | "presenter";
+export type Role = "phone" | "viewer";
 
 /** Where the talk is, as published on `/slides/<talk>`. */
 export type Position = Readonly<{
@@ -43,23 +46,13 @@ export type Position = Readonly<{
   openCheckin: CheckinNumber | null;
 }>;
 
-/** The laptop's `GET .../snapshot`: the position plus this session's stored answers. */
-export type Snapshot = Readonly<{
-  position: Position;
-  votes: Readonly<Record<string, Readonly<Record<string, Mood>>>>;
-}>;
-
 type Votes = Record<CheckinNumber, Record<string, Mood>>;
 
-type ControlBody =
-  | Readonly<{ type: "position"; slide: number; step: number; reactionsOn: boolean; openCheckin: CheckinNumber | null }>
-  | Readonly<{ type: "reset" }>
-  | Readonly<{ type: "simulate"; checkin: CheckinNumber; moods: readonly Mood[] }>;
+type BusMessage = Readonly<{ type: "position"; position: Position }>;
 
-type BusMessage = Readonly<{ type: "position"; position: Position }> | Readonly<{ type: "snapshot"; snapshot: Snapshot }>;
-
-/** No position for this long means the laptop has stopped: phones close any open check-in. */
+/** No position for this long means nobody is presenting: phones close any open check-in. */
 const QUIET_MS = 20000;
+const HEARTBEAT_MS = 3000;
 /** Answers arrive in bursts; redraw at most this often. */
 const EMIT_EVERY_MS = 150;
 /** At most this many floating reactions per second, so a burst stays readable. */
@@ -76,39 +69,18 @@ export function parsePosition(value: unknown): Position | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   if (typeof v.session !== "string" || !SESSION_CHARS.test(v.session)) return null;
-  // Integer from the laptop server; a laptop tab's own provisional move ends in .5.
-  if (typeof v.seq !== "number" || !Number.isFinite(v.seq) || v.seq < 0) return null;
+  if (!isInt(v.seq, 0, Number.MAX_SAFE_INTEGER)) return null;
   if (!isInt(v.slide, 1, 99) || !isInt(v.step, 0, 19) || typeof v.reactionsOn !== "boolean") return null;
   const open = v.openCheckin;
   if (open !== null && !CHECKINS.includes(open as CheckinNumber)) return null;
   return {
     session: v.session,
-    seq: v.seq as number,
+    seq: v.seq,
     slide: v.slide,
     step: v.step,
     reactionsOn: v.reactionsOn,
     openCheckin: (open as CheckinNumber | null) ?? null,
   };
-}
-
-export function parseSnapshot(value: unknown): Snapshot | null {
-  if (typeof value !== "object" || value === null) return null;
-  const v = value as Record<string, unknown>;
-  const position = parsePosition(v.position);
-  if (!position) return null;
-  const votes: Record<string, Record<string, Mood>> = {};
-  const raw = typeof v.votes === "object" && v.votes !== null ? (v.votes as Record<string, unknown>) : {};
-  for (const n of CHECKINS) {
-    const entry = raw[String(n)];
-    const clean: Record<string, Mood> = {};
-    if (typeof entry === "object" && entry !== null) {
-      for (const [client, mood] of Object.entries(entry as Record<string, unknown>)) {
-        if (MOODS.includes(mood as Mood)) clean[client] = mood as Mood;
-      }
-    }
-    votes[String(n)] = clean;
-  }
-  return { position, votes };
 }
 
 function emptyVotes(): Votes {
@@ -119,11 +91,18 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+function newSession(): string {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
 export class EventsChannel implements LiveChannel {
   readonly canControl: boolean;
   private readonly role: Role;
   private readonly talk: string;
-  private readonly api: string;
+  private readonly auth: PresenterAuth | null;
   private readonly socket: EventsSocket;
   private position: Position | null = null;
   private votes: Votes = emptyVotes();
@@ -131,31 +110,21 @@ export class EventsChannel implements LiveChannel {
   private lastHeard = 0;
   private problem: string | null = null;
   private emitTimer: number | null = null;
+  private beatTimer: number | null = null;
   private floatsThisSecond = 0;
   private floatWindow = 0;
-  private readonly queue: ControlBody[] = [];
-  private sending = false;
+  private moving: Promise<void> = Promise.resolve();
   private readonly bus: BroadcastChannel | null;
   private readonly stateListeners = new Set<(state: LiveState) => void>();
   private readonly reactionListeners = new Set<(event: ReactionEvent) => void>();
   private readonly problemListeners = new Set<(message: string | null) => void>();
 
-  constructor(
-    options: Readonly<{
-      config: EventsConfig;
-      role: Role;
-      talk: string;
-      /** The laptop server's base path for snapshot and control (presenter only). */
-      api: string;
-      snapshot: Snapshot | null;
-    }>,
-  ) {
+  constructor(options: Readonly<{ config: EventsConfig; role: Role; talk: string; auth: PresenterAuth | null }>) {
     this.role = options.role;
-    this.canControl = options.role === "presenter";
     this.talk = options.talk;
-    this.api = options.api;
+    this.auth = options.auth;
+    this.canControl = options.role !== "phone" && options.auth !== null && options.auth.signedIn();
     this.socket = new EventsSocket(options.config);
-    if (options.snapshot) this.adoptSnapshot(options.snapshot);
 
     this.socket.subscribe(`/slides/${this.talk}`, (payload) => this.receivePosition(payload));
     if (this.role !== "phone") {
@@ -166,17 +135,22 @@ export class EventsChannel implements LiveChannel {
     let downSince: number | null = null;
     this.socket.onStatus((connected) => {
       downSince = connected ? null : Date.now();
-      if (connected && this.problem?.startsWith("Reconnecting")) this.setProblem(null);
+      if (connected) {
+        if (this.problem?.startsWith("Reconnecting")) this.setProblem(null);
+        // Anything may have changed while the connection was down.
+        void this.syncState();
+      }
     });
     window.setInterval(() => {
-      if (downSince !== null && Date.now() - downSince > 3000) this.setProblem("Reconnecting to the live check-ins.");
-      // A phone stops showing an open check-in once the laptop goes quiet.
+      if (downSince !== null && Date.now() - downSince > 3000) this.setProblem("Reconnecting to the live room.");
+      // A phone stops showing an open check-in once nobody is presenting.
       if (!this.canControl && this.position && Date.now() - this.lastHeard > QUIET_MS) this.rebuild();
     }, 1000);
 
-    // Laptop tabs (screen, presenter view, clicker window) share moves at once.
+    // Pages in one browser (screen, presenter view, clicker) share moves at once.
     this.bus = this.canControl ? new BroadcastChannel(`talk-live-events:${this.talk}`) : null;
     this.bus?.addEventListener("message", (event: MessageEvent<unknown>) => this.receiveBus(event.data));
+    if (this.canControl) this.scheduleBeat();
   }
 
   state(): LiveState {
@@ -189,25 +163,15 @@ export class EventsChannel implements LiveChannel {
         void this.answer(command.checkin, command.mood);
         return;
       case "reset":
-        if (this.canControl) this.enqueue({ type: "reset" });
+        if (this.canControl) this.move({ session: newSession(), slide: 1, step: 0, reactionsOn: true, openCheckin: null });
         return;
       case "go":
       case "reactions":
       case "open-checkin": {
         if (!this.canControl || !this.position) return;
         const next = reduce(this.current, command);
-        // A provisional seq: newer than the last confirmed position, older
-        // than whatever the laptop server confirms next.
         this.move({
           session: this.position.session,
-          seq: Math.floor(this.position.seq) + 0.5,
-          slide: next.slide,
-          step: next.step,
-          reactionsOn: next.reactionsOn,
-          openCheckin: next.openCheckin,
-        });
-        this.enqueue({
-          type: "position",
           slide: next.slide,
           step: next.step,
           reactionsOn: next.reactionsOn,
@@ -230,8 +194,17 @@ export class EventsChannel implements LiveChannel {
     return raw !== null && MOODS.includes(mood as Mood) ? (mood as Mood) : undefined;
   }
 
+  /** Rehearsal: made-up answers, sent the way phones send them. */
   simulate(checkin: CheckinNumber, moods: readonly Mood[]): void {
-    if (this.canControl) this.enqueue({ type: "simulate", checkin, moods });
+    const position = this.position;
+    if (!this.canControl || !position) return;
+    void (async () => {
+      const answers = moods.map((mood) => ({ session: position.session, checkin, mood, client: randomId() }));
+      const batches: (typeof answers)[] = [];
+      for (let i = 0; i < answers.length; i += 5) batches.push(answers.slice(i, i + 5));
+      // All at once, like a room answering.
+      await Promise.all(batches.map((batch) => this.socket.publish(`/answers/${this.talk}`, batch)));
+    })();
   }
 
   onState(listener: (state: LiveState) => void): () => void {
@@ -284,14 +257,18 @@ export class EventsChannel implements LiveChannel {
     const position = parsePosition(payload);
     if (!position) return;
     this.lastHeard = Date.now();
+    // Someone else is keeping the room up to date: wait before repeating it.
+    if (this.canControl) this.scheduleBeat();
     if (this.position && position.seq < this.position.seq) return;
     this.applyPosition(position);
   }
 
   private applyPosition(position: Position): void {
-    const newSession = this.position?.session !== position.session;
+    const newSession = this.position !== null && this.position.session !== position.session;
+    const first = this.position === null;
     this.position = position;
     if (newSession) this.votes = emptyVotes();
+    if ((first || newSession) && this.role !== "phone") void this.syncVotes(position.session);
     this.emitNow();
   }
 
@@ -320,12 +297,98 @@ export class EventsChannel implements LiveChannel {
     for (const listener of this.reactionListeners) listener(event);
   }
 
-  // --- the presenter's laptop ---
+  // --- reading what is stored ---
 
-  private move(position: Position): void {
+  /** One request on a private `/sync` channel: subscribe, publish, wait for the reply. */
+  private async request(payload: Readonly<Record<string, string>>): Promise<Record<string, unknown> | null> {
+    const id = newSession();
+    const channel = `/sync/${this.talk}/${id}`;
+    let resolveReply: (value: Record<string, unknown> | null) => void = () => undefined;
+    const reply = new Promise<Record<string, unknown> | null>((resolve) => {
+      resolveReply = resolve;
+      window.setTimeout(() => resolve(null), 8000);
+    });
+    const unsubscribe = await this.socket.subscribeConfirmed(channel, (data) => {
+      if (typeof data === "object" && data !== null) resolveReply(data as Record<string, unknown>);
+    });
+    const [result] = await this.socket.publish(channel, [payload]);
+    const value = result?.ok ? await reply : null;
+    unsubscribe();
+    return value;
+  }
+
+  private async syncState(): Promise<void> {
+    const reply = await this.request({ want: "state" });
+    const position = parsePosition(reply?.state ?? null);
+    if (position && (!this.position || position.seq >= this.position.seq)) {
+      // When the presenter last published, by AppSync's clock (so a phone's
+      // wrong clock doesn't matter): a recent one means someone is presenting.
+      const ago = Number(reply?.now) - Number(reply?.updatedAt);
+      if (Number.isFinite(ago) && ago >= 0) this.lastHeard = Math.max(this.lastHeard, Date.now() - ago * 1000);
+      this.applyPosition(position);
+    } else if (!this.position && this.canControl && reply !== null && reply.state === null) {
+      // Nothing stored yet: start the first session.
+      this.move({ session: newSession(), slide: 1, step: 0, reactionsOn: true, openCheckin: null });
+    }
+  }
+
+  private async syncVotes(session: string): Promise<void> {
+    const reply = await this.request({ want: "votes", session });
+    if (!reply || reply.session !== session || this.position?.session !== session || !Array.isArray(reply.votes)) return;
+    for (const entry of reply.votes as unknown[]) {
+      if (!Array.isArray(entry) || typeof entry[0] !== "string") continue;
+      const [checkinText, client] = entry[0].split("#");
+      const checkin = Number(checkinText) as CheckinNumber;
+      const mood = entry[1] as Mood;
+      if (!CHECKINS.includes(checkin) || !MOODS.includes(mood) || !client) continue;
+      // An answer that arrived live after the sync started is newer: keep it.
+      this.votes[checkin][client] ??= mood;
+    }
+    this.emitNow();
+  }
+
+  // --- the presenter ---
+
+  private move(next: Omit<Position, "seq">): void {
+    const previous = this.position;
+    const seq = Math.max((previous?.seq ?? 0) + 1, Date.now());
+    const position: Position = { ...next, seq };
+    if (previous && previous.session !== position.session) this.votes = emptyVotes();
     this.position = position;
     this.bus?.postMessage({ type: "position", position } satisfies BusMessage);
     this.emitNow();
+    // Publish in order, one at a time.
+    this.moving = this.moving.then(() => this.publishMove(position, false));
+  }
+
+  private async publishMove(position: Position, beat: boolean): Promise<void> {
+    const token = await this.auth?.idToken();
+    if (!token) {
+      this.setProblem("You're signed out. Sign in again to move the slides.");
+      return;
+    }
+    const payload = beat ? { ...position, beat: true } : position;
+    const [result] = await this.socket.publish(`/slides/${this.talk}`, [payload], { Authorization: token });
+    if (result?.ok) {
+      if (this.problem?.startsWith("Couldn't move") || this.problem?.startsWith("You're signed out")) this.setProblem(null);
+      return;
+    }
+    if (beat) return;
+    this.setProblem(`Couldn't move the slides (${result?.error ?? "no answer"}). Showing where the talk is.`);
+    await this.syncState();
+  }
+
+  private scheduleBeat(): void {
+    if (this.beatTimer !== null) window.clearTimeout(this.beatTimer);
+    // A little random, so two open presenter pages don't beat together.
+    this.beatTimer = window.setTimeout(() => {
+      this.beatTimer = null;
+      const position = this.position;
+      if (position && document.visibilityState === "visible") {
+        this.moving = this.moving.then(() => this.publishMove(position, true));
+      }
+      this.scheduleBeat();
+    }, HEARTBEAT_MS + Math.random() * 1000);
   }
 
   private receiveBus(data: unknown): void {
@@ -333,88 +396,7 @@ export class EventsChannel implements LiveChannel {
     const message = data as Record<string, unknown>;
     if (message.type === "position") {
       const position = parsePosition(message.position);
-      if (position && (!this.position || position.seq >= this.position.seq || position.session !== this.position.session)) {
-        this.applyPosition(position);
-      }
-    } else if (message.type === "snapshot") {
-      const snapshot = parseSnapshot(message.snapshot);
-      if (snapshot) this.adoptSnapshot(snapshot);
-    }
-  }
-
-  private adoptSnapshot(snapshot: Snapshot): void {
-    this.position = snapshot.position;
-    const votes = emptyVotes();
-    for (const n of CHECKINS) Object.assign(votes[n], snapshot.votes[String(n)] ?? {});
-    this.votes = votes;
-    this.emitNow();
-  }
-
-  private enqueue(body: ControlBody): void {
-    // A newer position replaces one still waiting, so quick clicks on a slow
-    // network send only where the presenter ended up.
-    const last = this.queue.at(-1);
-    if (body.type === "position" && last?.type === "position") this.queue.pop();
-    this.queue.push(body);
-    void this.drain();
-  }
-
-  private async drain(): Promise<void> {
-    if (this.sending) return;
-    this.sending = true;
-    while (this.queue.length > 0) {
-      const body = this.queue.shift();
-      if (!body) break;
-      const ok = await this.control(body);
-      if (!ok) {
-        // The move didn't happen: show where the talk really is.
-        this.queue.length = 0;
-        await this.resync();
-      }
-    }
-    this.sending = false;
-  }
-
-  private async control(body: ControlBody): Promise<boolean> {
-    try {
-      const response = await fetch(`${this.api}/control`, {
-        method: "POST",
-        // The custom header makes this a non-simple request, so another site
-        // open in the same browser can't send it to the laptop server.
-        headers: { "content-type": "application/json", "x-talk-live": "1" },
-        body: JSON.stringify(body),
-      });
-      const parsed: unknown = response.ok ? await response.json() : null;
-      const snapshot = parseSnapshot(parsed);
-      if (!snapshot) {
-        const detail = parsed === null ? await response.text().catch(() => "") : "";
-        this.setProblem(`Couldn't move the slides (${response.status}). ${detail.slice(0, 160)}`.trim());
-        return false;
-      }
-      this.setProblem(null);
-      if (body.type === "reset") {
-        this.adoptSnapshot(snapshot);
-        this.bus?.postMessage({ type: "snapshot", snapshot } satisfies BusMessage);
-      } else if (this.queue.length === 0) {
-        this.move(snapshot.position);
-      }
-      return true;
-    } catch {
-      this.setProblem("Couldn't reach the presenter server. Is `npm run talk:present` still running?");
-      return false;
-    }
-  }
-
-  private async resync(): Promise<void> {
-    try {
-      const response = await fetch(`${this.api}/snapshot`, { cache: "no-store" });
-      const snapshot = response.ok ? parseSnapshot(await response.json()) : null;
-      if (snapshot) {
-        this.adoptSnapshot(snapshot);
-        this.bus?.postMessage({ type: "snapshot", snapshot } satisfies BusMessage);
-      }
-    } catch {
-      // The problem line already says what's wrong.
+      if (position && (!this.position || position.seq >= this.position.seq)) this.applyPosition(position);
     }
   }
 
@@ -460,5 +442,18 @@ export class EventsChannel implements LiveChannel {
     if (message === this.problem) return;
     this.problem = message;
     for (const listener of this.problemListeners) listener(message);
+  }
+
+  get canSignIn(): boolean {
+    return this.auth !== null && this.role !== "phone";
+  }
+
+  signIn(): void {
+    void this.auth?.signIn();
+  }
+
+  signOut(): void {
+    this.auth?.signOut();
+    window.location.reload();
   }
 }

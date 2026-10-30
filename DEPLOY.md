@@ -950,61 +950,78 @@ in the queue.
 ## 14. Present a live talk
 
 The talk at `/talks/who-teaches-the-developers/` has live check-ins and
-reactions. Phones join on salih.dev. The slides move only from your laptop.
+reactions. Everything runs on salih.dev: the slides, the presenter view, the
+clicker and the audience's join page. You move the slides from any device
+after signing in; the audience joins from any network.
 
 The real-time part is an AppSync Event API in `SalihDevDelivery`
-(`salih-dev-talk-live`). Every phone keeps one WebSocket open and AppSync pushes
+(`salih-dev-talk-live`). Every page keeps one WebSocket open and AppSync pushes
 each change to it, so no Lambda runs per phone or per request.
 
-- `/slides/<talk>` says where the talk is. Publishing needs IAM, which only
-  `npm run talk:present` on your laptop signs. Anyone subscribes with the API key.
+- `/slides/<talk>` says where the talk is. Publishing needs a sign-in from the
+  `salih-dev-talk-presenters` user pool (Cognito, one user, no self sign-up).
+  Each move is stored as the talk's state row. Anyone subscribes with the API key.
 - `/answers/<talk>`: a phone publishes its check-in answer with the API key. The
   namespace handler (AppSync's own JavaScript runtime) checks it and stores it in
   the `TalkLive` table, one row per phone per check-in, kept for 400 days. A
   changed answer replaces the old row. Then the screens get it and count it.
 - `/reactions/<talk>`: checked, pushed to the screens, never stored.
+- `/sync/<talk>/<request>`: a page that opens reads the stored state (and a
+  screen reads the session's answers) so it is up to date at once.
 - The API key is public: the publisher bakes it into the talk pages
-  (`PUBLIC_TALK_LIVE_*`). Every deploy moves its expiry 364 days out, so deploy
-  at least once a year or the join page stops connecting.
+  (`PUBLIC_TALK_LIVE_*`), with the sign-in page and its public client id. Every
+  deploy moves the key's expiry 364 days out, so deploy at least once a year or
+  the pages stop connecting.
 
 Each Reset starts a new session id, so every event's answers are kept apart
 under their own session in `TalkLive`. AppSync bills per connection minute and
-per message: about 200 phones for 40 minutes is a few cents.
+per message: about 200 phones for 40 minutes is a few cents. The Cognito Lite
+plan is free at this size.
 
 Deploy `SalihDevState` (the `TalkLive` table) before `SalihDevDelivery`, as in
 sections 3 and 4, then start a publisher build (section 5) so the talk pages get
 the live config.
 
-### On the day
+### The presenter account
+
+Create the one presenter user once. Cognito emails a temporary password; you
+set your own on the first sign-in:
 
 ```sh
-aws login --profile personal
-aws sts get-caller-identity --profile personal
-npm run build
-npm run talk:present
+POOL="$(aws cloudformation describe-stacks --stack-name SalihDevDelivery \
+  --profile personal --query \
+  "Stacks[0].Outputs[?OutputKey=='TalkLivePresenterPoolId'].OutputValue" \
+  --output text)"
+aws cognito-idp admin-create-user --profile personal \
+  --user-pool-id "$POOL" --username "<your email>" \
+  --user-attributes Name=email,Value="<your email>" Name=email_verified,Value=true \
+  --desired-delivery-mediums EMAIL
 ```
 
-The command reads the Event API, key and table from the `SalihDevDelivery`
-outputs, publishes the current position once to check that your credentials
-can, then serves the site on `127.0.0.1:4323` only and prints the screen,
-presenter and clicker URLs. It publishes the position again every 3 seconds, so
-a phone that joins late catches up within seconds. Put the screen on the
-projector (`F` for full screen) and keep the presenter view on the laptop.
-Arrow keys, Page Up/Down and a presentation clicker work in either window. The
-phone clicker on salih.dev shows your notes and follows the laptop. It can't
-move the slides.
+### On the day
 
-The credentials come from the `aws login` session for `AWS_PROFILE` (default
-`personal`) and refresh while the session lasts. If a move fails, the
-presenter view and the clicker show the error in red, the terminal prints it,
-and the screen goes back to where the talk really is. Run
-`aws login --profile personal` again and keep going.
+1. On the projector laptop, open
+   `https://salih.dev/talks/who-teaches-the-developers/present/` and press
+   **Sign in to present**. Then open the screen,
+   `https://salih.dev/talks/who-teaches-the-developers/`, in its own window and
+   press `F` for full screen. The screen shares the sign-in, so arrow keys and a
+   presentation clicker move the slides there too.
+2. On your phone, open `/talks/who-teaches-the-developers/clicker/` and sign in.
+   Back and Next appear, with your notes.
+3. Press **Reset rehearsal** before the talk starts.
 
-After rehearsing, press **Reset rehearsal** in the presenter view. It starts a
-new session: the screen and the phones start empty and the talk goes back to
-slide 1. The rehearsal answers stay in the table under the old session.
+A sign-in lasts 30 days on each device. Any signed-in page repeats the
+position every few seconds, so a phone that joins late catches up; with several
+open, about one does it every 3 seconds. If nobody signed in has published for
+20 seconds, phones close any open check-in and hide the reactions until a
+presenter page is back.
 
-If the laptop stops publishing for 20 seconds, phones close any open check-in
-and hide the reactions until it comes back.
+If a move fails, the presenter view and the clicker show the error in red and
+the page goes back to where the talk really is. If it says you're signed out,
+sign in again on that page.
+
+After rehearsing, press **Reset rehearsal**. It starts a new session: the
+screen and the phones start empty and the talk goes back to slide 1. The
+rehearsal answers stay in the table under the old session.
 
 `npm run dev` still rehearses in one browser with no backend.

@@ -14,6 +14,9 @@ export type EventsConfig = Readonly<{
   /** `wss://<id>.appsync-realtime-api.<region>.amazonaws.com/event/realtime` */
   realtime: string;
   apiKey: string;
+  /** The presenter sign-in (Cognito hosted page), when the site has one. */
+  authUrl?: string;
+  clientId?: string;
 }>;
 
 export type PublishResult = Readonly<{ ok: boolean; error?: string }>;
@@ -73,6 +76,7 @@ export class EventsSocket {
   private kaTimer: number | null = null;
   private kaTimeoutMs = 300000;
   private readonly subscriptions = new Set<Subscription>();
+  private readonly confirmations = new Map<string, () => void>();
   private readonly pending = new Map<string, Pending>();
   private readonly waiting: (() => void)[] = [];
   private readonly statusListeners = new Set<(connected: boolean) => void>();
@@ -109,8 +113,39 @@ export class EventsSocket {
     };
   }
 
-  /** Publishes up to five events. Resolves with one result per event; never rejects. */
-  async publish(channel: string, payloads: readonly unknown[]): Promise<PublishResult[]> {
+  /** Subscribes and resolves once AppSync confirms, so a reply can't be missed. */
+  async subscribeConfirmed(channel: string, onEvent: (payload: unknown) => void): Promise<() => void> {
+    await this.whenOpen();
+    const subscription: Subscription = { channel, onEvent, id: newId() };
+    const confirmed = new Promise<void>((resolve) => {
+      this.confirmations.set(subscription.id, resolve);
+      window.setTimeout(resolve, PUBLISH_TIMEOUT_MS);
+    });
+    this.subscriptions.add(subscription);
+    this.send({
+      type: "subscribe",
+      id: subscription.id,
+      channel,
+      authorization: { "x-api-key": this.config.apiKey, host: this.host },
+    });
+    await confirmed;
+    this.confirmations.delete(subscription.id);
+    return () => {
+      this.subscriptions.delete(subscription);
+      if (this.open) this.send({ type: "unsubscribe", id: subscription.id });
+    };
+  }
+
+  /**
+   * Publishes up to five events. Resolves with one result per event; never
+   * rejects. `authorization` defaults to the public API key; the presenter
+   * passes their sign-in token.
+   */
+  async publish(
+    channel: string,
+    payloads: readonly unknown[],
+    authorization?: Readonly<Record<string, string>>,
+  ): Promise<PublishResult[]> {
     await this.whenOpen();
     const id = newId();
     return new Promise((resolve) => {
@@ -124,7 +159,7 @@ export class EventsSocket {
         id,
         channel,
         events: payloads.map((payload) => JSON.stringify(payload)),
-        authorization: { "x-api-key": this.config.apiKey, host: this.host },
+        authorization: { ...(authorization ?? { "x-api-key": this.config.apiKey }), host: this.host },
       });
     });
   }
@@ -230,8 +265,15 @@ export class EventsSocket {
         pending.resolve(Array.from({ length: pending.count }, () => ({ ok: false, error: "rejected" })));
         return;
       }
+      case "subscribe_success": {
+        const id = typeof message.id === "string" ? message.id : "";
+        this.confirmations.get(id)?.();
+        return;
+      }
       case "subscribe_error": {
         // A rejected subscription is retried after the next reconnect.
+        const id = typeof message.id === "string" ? message.id : "";
+        this.confirmations.get(id)?.();
         return;
       }
       default:
