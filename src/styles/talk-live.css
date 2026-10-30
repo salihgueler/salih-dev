@@ -791,9 +791,21 @@ html.tl h1 {
   transform: scale(0.88);
 }
 
-.tlj-react button:disabled {
-  opacity: 0.35;
-  cursor: default;
+/* Each tap pops the drawing once, so a fast tapper sees every tap land. */
+.tlj-react button.tlj-sent svg {
+  animation: tlj-pop 0.35s var(--tl-ease);
+}
+
+@keyframes tlj-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .tlj-react[hidden] {
@@ -808,6 +820,10 @@ html.tl h1 {
   .tlj-face,
   .tlj-react button svg {
     transition: none;
+  }
+
+  .tlj-react button.tlj-sent svg {
+    animation: none;
   }
 }
 

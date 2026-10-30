@@ -55,8 +55,18 @@ const QUIET_MS = 20000;
 const HEARTBEAT_MS = 3000;
 /** Answers arrive in bursts; redraw at most this often. */
 const EMIT_EVERY_MS = 150;
-/** At most this many floating reactions per second, so a burst stays readable. */
-const MAX_FLOATS_PER_SECOND = 15;
+/**
+ * Reactions from a phone are queued: the first tap goes at once, and taps
+ * after it go out together, up to five per publish (AppSync's batch limit),
+ * at most one publish per interval. A tap beyond the queue's size is dropped.
+ */
+const REACTION_BATCH = 5;
+const REACTION_EVERY_MS = 800;
+const MAX_QUEUED_REACTIONS = 20;
+/** The screen floats reactions one after another, this far apart... */
+const FLOAT_SPACING_MS = 70;
+/** ...and drops one that would have to wait longer than this, so a flood stays readable. */
+const MAX_FLOAT_BACKLOG_MS = 1500;
 const ANSWER_ATTEMPTS = 4;
 const SESSION_CHARS = /^[a-z0-9]{8,32}$/;
 const CLIENT_ID = /^[0-9a-f]{16}$/;
@@ -111,8 +121,10 @@ export class EventsChannel implements LiveChannel {
   private problem: string | null = null;
   private emitTimer: number | null = null;
   private beatTimer: number | null = null;
-  private floatsThisSecond = 0;
-  private floatWindow = 0;
+  private nextFloatAt = 0;
+  private reactionQueue: ReactionKind[] = [];
+  private reactionTimer: number | null = null;
+  private lastReactionSend = 0;
   private moving: Promise<void> = Promise.resolve();
   private readonly bus: BroadcastChannel | null;
   private readonly stateListeners = new Set<(state: LiveState) => void>();
@@ -183,8 +195,27 @@ export class EventsChannel implements LiveChannel {
   }
 
   react(kind: ReactionKind): void {
-    if (!this.current.reactionsOn) return;
-    void this.socket.publish(`/reactions/${this.talk}`, [{ kind }]);
+    if (!this.current.reactionsOn || this.reactionQueue.length >= MAX_QUEUED_REACTIONS) return;
+    this.reactionQueue.push(kind);
+    this.sendReactionsSoon();
+  }
+
+  private sendReactionsSoon(): void {
+    if (this.reactionTimer !== null) return;
+    const wait = Math.max(0, this.lastReactionSend + REACTION_EVERY_MS - Date.now());
+    this.reactionTimer = window.setTimeout(() => {
+      this.reactionTimer = null;
+      // Reactions turned off while these waited: drop them.
+      if (!this.current.reactionsOn) {
+        this.reactionQueue = [];
+        return;
+      }
+      const batch = this.reactionQueue.splice(0, REACTION_BATCH);
+      if (batch.length === 0) return;
+      this.lastReactionSend = Date.now();
+      void this.socket.publish(`/reactions/${this.talk}`, batch.map((kind) => ({ kind })));
+      if (this.reactionQueue.length > 0) this.sendReactionsSoon();
+    }, wait);
   }
 
   myAnswer(checkin: CheckinNumber): Mood | undefined {
@@ -286,15 +317,15 @@ export class EventsChannel implements LiveChannel {
     if (typeof payload !== "object" || payload === null || !this.current.reactionsOn) return;
     const kind = (payload as Record<string, unknown>).kind;
     if (!REACTIONS.includes(kind as ReactionKind)) return;
-    const second = Math.floor(Date.now() / 1000);
-    if (second !== this.floatWindow) {
-      this.floatWindow = second;
-      this.floatsThisSecond = 0;
-    }
-    if (this.floatsThisSecond >= MAX_FLOATS_PER_SECOND) return;
-    this.floatsThisSecond += 1;
+    // A batch arrives at once: float its reactions one after another.
+    const now = Date.now();
+    const due = Math.max(now, this.nextFloatAt);
+    if (due - now > MAX_FLOAT_BACKLOG_MS) return;
+    this.nextFloatAt = due + FLOAT_SPACING_MS;
     const event: ReactionEvent = { kind: kind as ReactionKind, id: randomId() };
-    for (const listener of this.reactionListeners) listener(event);
+    window.setTimeout(() => {
+      for (const listener of this.reactionListeners) listener(event);
+    }, due - now);
   }
 
   // --- reading what is stored ---
