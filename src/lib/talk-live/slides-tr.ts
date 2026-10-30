@@ -31,7 +31,7 @@ export type SlideText = Readonly<{
 
 const CHECKIN: StepText = {};
 
-export const TR_TITLE = "Eğitmenler bıraktığında geliştiricilere kim öğretecek?";
+export const TR_TITLE = "Eğitmenler bıraktığında yazılımcılara kim öğretecek?";
 
 export const TR_SLIDES: readonly SlideText[] = [
   {
@@ -43,7 +43,7 @@ export const TR_SLIDES: readonly SlideText[] = [
   {
     act: "Açılış",
     name: "Önce bir soru",
-    steps: [{ caption: "Bu yıl hiç yapay zekânın işinizi anlamsızlaştırdığını düşündünüz mü?" }],
+    steps: [{ caption: "Bu yıl hiç yapay zekâ işinizi elinizden alacak mı diye düşündünüz mü?" }],
     notes: [
       "El kaldırmalarını iste. Önce sen kaldır ve elini indirme.",
       "Gördüğünü söyle: \"Çoğunuz.\"",
@@ -77,7 +77,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     name: "Şüphe",
     steps: [{ caption: "\"Yapay zekâ bunu üç saniyede yapabiliyorken ben neden anlatıyorum?\"" }],
     notes: [
-      "Eğitmenlerin sana anlattıkları: bir kimlik krizi (ekrandaki cümle), sahtekârlık sendromu (yapay zekâ her gün daha cilalı ve kendinden emin konuşuyor), kaybolan geri bildirim (insanlar yorum yazmak yerine bir sohbet penceresine soruyor) ve ilgiyi toplayan yapay zekâ çöpü.",
+      "Eğitmenlerin sana anlattıkları: bir kimlik krizi (ekrandaki cümle), sahtekârlık sendromu (yapay zekâ her gün daha cilalı ve kendinden emin konuşuyor), kaybolan geri bildirim (insanlar yorum yazmak yerine bir sohbet penceresine soruyor) ve ilgiyi toplayan AI slop.",
       "Bir arkadaşından gelen DM. İsim verme. Havada kalsın ve \"Anladım\"dan sonra dur.",
       "Geçiş: \"Bu şüphe birden ortaya çıkmadı. Gürültüden geldi.\"",
     ],
@@ -89,7 +89,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek düz bir tonla oku, bıktığın manşetler gibi.",
       "\"go extinct this year\" kısmında dur. Salon gülsün ya da homurdansın.",
-      "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior geliştiriciye yardım etmiyor.\" O geliştiriciyi burada tanıt. Sonda ona geri döneceksin.",
+      "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior yazılımcıya yardım etmiyor.\" O yazılımcıyı burada tanıt. Sonda ona geri döneceksin.",
     ],
   },
   {
@@ -98,7 +98,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [
       {
         figure: "≈ %50",
-        line: "internetteki yeni İngilizce makalelerin bu kadarı artık büyük ölçüde yapay zekâyla yazılıyor",
+        line: "İnternetteki yeni İngilizce makalelerin yüzde ellisi artık yapay zekâyla yazılıyor",
         source: "Graphite, 2026",
       },
     ],
@@ -114,21 +114,22 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [
       {
         figure: "%45",
-        line: "Birleşik Krallık'taki teknoloji iş ilanları pandemi öncesinden bu kadar az. Tüm ilanlarda düşüş %31.",
+        line: "İngiltere'de teknoloji iş ilanları pandemi öncesine göre %45 az. Tüm ilanlarda düşüş %31.",
         source: "Indeed Hiring Lab, Eylül 2026",
       },
       {
         figure: "%27,5",
-        line: "ABD'deki yazılım iş ilanları Şubat 2020'den bu kadar az. Düşüş ChatGPT'den önce başladı.",
+        line: "ABD'de yazılım iş ilanları Şubat 2020'ye göre %27,5 az. Düşüş ChatGPT'den önce başladı.",
         source: "Indeed Hiring Lab, Temmuz 2026",
       },
     ],
     notes: [
       "Bu slaytta tepkiler kapalı.",
       "Önce Avrupa: Indeed'in takip ettiği 10 Avrupa ülkesinin hepsinde teknoloji ilanları pandemi öncesinin altında. İstisna veri merkezi işleri, her yerde öncesinin üstünde.",
-      "İkinci cümle önemli: Birleşik Krallık'ta teknolojiyle birlikte tüm iş piyasası zayıf.",
+      "İkinci cümle önemli: İngiltere'de teknolojiyle birlikte tüm iş piyasası zayıf.",
       "Sonraki tıklama: ABD. Düşüş 2022'de, ChatGPT'den önce başladı. Yale Budget Lab, yapay zekânın iş piyasasını bozduğuna dair henüz net bir kanıt bulmuyor.",
       "Adil ol: Stanford, ABD'de en çok etkilenen işlerde 22 ile 25 yaş arası için gerçek bir yapay zekâ etkisi buluyor. \"Çoğunlukla ekonomi\" de.",
+      "Geçiş: \"Durum zor, ama sebebi tek başına yapay zekâ değil. Şimdi iyi haberler.\" Buradan sonra konuşma pozitife dönüyor.",
     ],
   },
   {
@@ -153,6 +154,29 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "2. Hep kopyaladık",
+    name: "Geçici heves",
+    steps: [{ text: "Yeni araçlara hep önce \"geçici heves\" dendi" }],
+    notes: [
+      "Douglas Crockford, \"JavaScript: The Good Parts\" kitabının yazarı. Öğrenciyken San Francisco State Üniversitesi'nde delikli kartlarla program yazıyordu.",
+      "Kampüste iki yol vardı: kartları toplu iş olarak teslim etmek ya da terminalden zaman paylaşımıyla çalışmak. Bilgisayar merkezinin bodrumundaki programcılarla hangisinin daha iyi olduğunu tartışırmış.",
+      "Kartları savunanlar zaman paylaşımına \"a fad\", yani geçici bir heves diyordu. Gerekçeleri disiplindi: programı baştan sona düşünüp kusursuz teslim etmek.",
+      "Crockford'un vardığı sonuç (kendin çevir): \"they had never tried it and they never understood it.\"",
+      "Bağla: \"Bugün yapay zekâ için de aynı cümleleri duyuyoruz. Denemeden yargılamayın.\"",
+      "Kaynak: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 Ocak 2010.",
+    ],
+  },
+  {
+    act: "2. Hep kopyaladık",
+    name: "Kopyala-yapıştırın yeni hâli",
+    steps: [{ caption: "Yapay zekâ, kopyala-yapıştırın yeni hâli" }],
+    notes: [
+      "Eskiden Stack Overflow'dan tek bir cevap kopyalardık. Şimdi bir ajanın yazdığı koca bir özelliği kabul ediyoruz. Aynı alışkanlık, daha büyük kopya.",
+      "\"İyi iş çıkaran yazılımcılar cevabı yapıştırmadan önce okudu. Bugün de aynı beceri.\"",
+      "Geçiş: \"Kopyalamak yeni değil. Rakamlara bakın.\"",
+    ],
+  },
+  {
+    act: "2. Hep kopyaladık",
     name: "Hep kopyaladık",
     steps: [
       {
@@ -169,36 +193,55 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "2. Hep kopyaladık",
+    name: "Herkes kullanıyor",
+    steps: [
+      {
+        figure: "%90",
+        line: "Yazılımcıların %90'ı işte düzenli olarak yapay zekâ aracı kullanıyor. Bir yıl önce %85'ti.",
+        source: "JetBrains, 2025 ve Ocak 2026",
+      },
+      {
+        figure: "%42",
+        line: "Yazılımcıların tahminine göre commit edilen kodun %42'sini yapay zekâ yazıyor.",
+        source: "Sonar State of Code, Ocak 2026",
+      },
+      {
+        figure: "%9,6",
+        line: "Yapay zekânın cevabını olduğu gibi kullanan yazılımcıların oranı",
+        source: "Stack Overflow Developer Survey 2026",
+      },
+    ],
+    notes: [
+      "Mesaj: Kullanım yüksek ve artıyor. Kodun yarısından azını yapay zekâ yazıyor ve çoğu insan hâlâ kontrol ediyor.",
+      "Bu %42 yazılımcıların kendi tahmini, ölçüm değil. 2027 için %65 bekliyorlar (Sonar).",
+      "Son adımda: Yazılımcıların %76'sı yapay zekânın cevabını önce kendi makinesinde çalıştırıyor (Stack Overflow 2026).",
+      "Biri Google'ı sorarsa: Sundar Pichai Nisan 2026'da yeni kodun %75'inin yapay zekâyla yazıldığını söyledi. Bu tek bir şirketin iddiası ve yöntemi açıklanmadı.",
+      "Köprü: Sonar'a göre yazılımcıların %96'sı yapay zekâ koduna tam güvenmiyor, ama yalnızca %48'i commit etmeden önce her seferinde kontrol ediyor.",
+    ],
+  },
+  {
+    act: "2. Hep kopyaladık",
     name: "Bazen bedelini ödedik",
-    steps: [{ caption: "Bazen kopyalamanın bedelini ödedik" }],
+    steps: [{ caption: "Bazen bedelini ödedik" }],
     notes: [
-      "1,3 milyon Android uygulamasının %15,4'ü Stack Overflow'dan kopyalanmış güvenlik kodu içeriyordu ve bunların %97,9'unda en az bir güvensiz parça vardı (Fischer ve ark., IEEE S&P 2017).",
-      "Tek nefeste: İnsanlar çalışan kodu kopyaladı, yayınladı ve kod güvensizdi.",
-      "Süre uzarsa çıkarılabilir.",
+      "Moltbook, Şubat 2026. Kurucusu açıkça yazmıştı: \"I didn't write a single line of code.\"",
+      "Wiz'in araştırmacıları sitenin üretim veri tabanını dakikalar içinde açık buldu. 1,5 milyon API anahtarı ve 35.000 e-posta adresi açıktaydı (Wiz).",
+      "axios, 31 Mart 2026: Saldırganlar bakımcının npm hesabını ele geçirip arka kapılı iki sürüm yayınladı. Sürümler yaklaşık 3 saat yayında kaldı. OpenAI'ın Mac uygulamalarını imzalayan sistemi bu sürümü otomatik çekti ve OpenAI tüm Mac kullanıcılarına güncelleme yaptırdı.",
+      "axios'ta yapay zekâ yok, sebep sosyal mühendislik. Sahnede yapay zekâya bağlama.",
+      "İkisinde de kimsenin okumadığı kod üretime çıktı.",
+      "Geçiş: \"Bunu yapmamak için ne yaptığımı kendi sitemle anlatayım.\"",
     ],
-  },
-  {
-    act: "2. Hep kopyaladık",
-    name: "Koca bir özellik",
-    steps: [{ caption: "Artık cevap koca bir özellik" }],
-    notes: [
-      "Aynı alışkanlık, daha büyük kopya. Risk hep kimsenin anlamadığı kodu yayınlamaktı.",
-      "\"İyi iş çıkaran geliştiriciler cevabı yapıştırmadan önce okudu. Bugün de aynı beceri.\"",
-    ],
-  },
-  {
-    act: "2. Hep kopyaladık",
-    name: "Nabız yoklaması 2",
-    steps: [CHECKIN],
-    notes: ["30 saniye. Değişime tepki ver. Hiçbir şey kıpırdamadıysa: \"Olsun, 25 dakikam daha var.\""],
   },
   {
     act: "3. Direksiyonda",
     name: "Bir saat, bir spec",
     steps: [{ caption: "Tek bir spec'ten bir saatte bir web sitesi", qrLabel: "salih.dev" }],
     notes: [
-      "Bir dakika. Bunu bir tekniğin çalışan örneği olarak anlat.",
-      "Bir spec dosyası, bir tasarım görseli, bir kodlama asistanı, içe aktarılan 19 blog yazısı.",
+      "Hikâye olarak anlat, 90 saniyeyi geçme.",
+      "Aylarca salih.dev başka bir adrese yönleniyordu ve oturup bir gün ayıracak vaktin yoktu. Sen de soruyu değiştirdin: \"Bir saatte ne yapabilirim?\"",
+      "Oğlunu okula bıraktıktan sonra yakındaki bir kafeye oturdun. Önce yapay zekâya bir tasarım görseli hazırlattın, sonra bir sayfalık bir spec yazdın.",
+      "Asistan önce plan yaptı ve onayını istedi. Sen de izledin. Bir noktada onun mantığına uyan ama sana uymayan bir şey kuruyordu, düzelttin.",
+      "Bir saat sonra 19 blog yazısı aktarılmış, çalışan bir siten vardı. Aktarma betiği her yazı için senin onayladığın bilgileri istiyordu, yani bakmadığın hiçbir yazı siteye girmedi.",
       "Kodlama asistanının adını slaytlarda asla söyleme.",
     ],
   },
@@ -238,24 +281,18 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [
       {
         figure: "%67 ile %50",
-        line: "yeni bir kütüphaneyi elle ve yapay zekâyla öğrendikten sonraki sınav puanları",
+        line: "Yeni bir kütüphaneyi kendi başına öğrenenlerin ve yapay zekâyla öğrenenlerin sınav puanı",
         source: "Anthropic, Ocak 2026, InfoQ üzerinden",
       },
-    ],
-    notes: ["Yapay zekâ grubu kayda değer ölçüde daha hızlı değildi. 52 geliştirici, rastgele atanmış.", "Sade anlat."],
-  },
-  {
-    act: "3. Direksiyonda",
-    name: "Nedenini sormak",
-    steps: [
       {
         figure: "%86 ile %39",
-        line: "en yüksek sınav puanları: yapay zekâya nedenini soranlar ve yalnızca kodu yazdıranlar",
+        line: "En yüksek puanlar: yapay zekâya nedenini soranlar ve kodu yalnızca ona yazdıranlar",
         source: "Anthropic, Ocak 2026, InfoQ üzerinden",
       },
     ],
     notes: [
-      "Tam aralıklar: nedenini soranlarda %65 ile %86, yalnızca kodu yazdıranlarda %24 ile %39. Slayt her aralığın en üstünü gösteriyor.",
+      "Yapay zekâ grubu kayda değer ölçüde daha hızlı değildi. 52 yazılımcı, rastgele atanmış. Sade anlat.",
+      "Sonraki tıklama. Tam aralıklar nedenini soranlarda %65 ile %86, yalnızca kodu yazdıranlarda %24 ile %39. Slayt her aralığın en üstünü gösteriyor.",
       "Dönüm noktası. Yavaşla ve gülümse.",
     ],
   },
@@ -266,11 +303,30 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "\"Arzu edilen zorluk\" (Bjork ve Bjork, UCLA, 2020).",
       "\"Yıllar sonra hâlâ hatırladığınız bir hatayı düşünün. Şimdi de geçen hafta düzeltmesini yapıştırdığınız birini düşünün.\" Beş saniye sessizlik.",
-      "\"Peki bu, kariyerin farklı noktalarında ne anlama geliyor?\"",
+      "Geçiş: \"Şimdi nabzınıza bakıyorum.\"",
     ],
   },
   {
-    act: "4. Üç seviye",
+    act: "3. Direksiyonda",
+    name: "Nabız yoklaması 2",
+    steps: [CHECKIN],
+    notes: ["30 saniye. Değişime tepki ver. Hiçbir şey kıpırdamadıysa: \"Olsun, daha bitmedi.\""],
+  },
+  {
+    act: "4. Siz",
+    name: "Kim öğretecek?",
+    steps: [
+      { text: "Peki eğitmenler bıraktığında yazılımcılara kim öğretecek?" },
+      { text: "Siz! Birbirinize öğreteceksiniz." },
+    ],
+    notes: [
+      "Soruyu salona sor ve iki saniye bekle.",
+      "Sonraki tıklamada cevabı sen ver, yüksek sesle.",
+      "\"Şimdi herkese bir görev veriyorum.\"",
+    ],
+  },
+  {
+    act: "4. Siz",
     name: "Kariyerin başı",
     steps: [{ caption: "Kariyerin başı: Nedenini sorun ve insanlarla konuşun" }],
     notes: [
@@ -280,12 +336,12 @@ export const TR_SLIDES: readonly SlideText[] = [
     ],
   },
   {
-    act: "4. Üç seviye",
-    name: "Deneyimli geliştiriciler",
+    act: "4. Siz",
+    name: "Deneyimli yazılımcılar",
     steps: [
       {
         figure: "%69,3",
-        line: "2026 başında ABD'deki yazılım iş ilanlarının bu kadarı kıdemli pozisyonlardı",
+        line: "2026 başında ABD'deki yazılım iş ilanlarının %69,3'ü kıdemli pozisyonlardı",
         source: "Indeed Hiring Lab, Temmuz 2026",
         ask: "Junior işe almaya devam edin",
       },
@@ -297,7 +353,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     ],
   },
   {
-    act: "4. Üç seviye",
+    act: "4. Siz",
     name: "Kıdemliler ve junior'lar",
     steps: [{ text: "Bu hafta bir junior'la eşli çalışın" }],
     notes: [
@@ -305,11 +361,54 @@ export const TR_SLIDES: readonly SlideText[] = [
       "En junior ekip arkadaşınla 30 dakikalık eşli çalışma ayarla.",
       "\"Bilmiyorum, birlikte çözelim\" cümlesini yüksek sesle söyle.",
       "Bu ay yaptığın bir hatayı paylaş.",
-      "Kodlarını sessizce düzeltme ve \"Google'a bir bak\" deme. Yoksa karşılarına yapay zekâ çöpü çıkar.",
+      "Kodlarını sessizce düzeltme ve \"Google'a bir bak\" deme. Yoksa karşılarına AI slop çıkar.",
     ],
   },
   {
-    act: "4. Üç seviye",
+    act: "4. Siz",
+    name: "Birbirimize borcumuz, nabız yoklaması 3",
+    steps: [{ text: "Birbirimize ne borçluyuz" }, CHECKIN],
+    notes: [
+      "Junior'lar: Sadece \"bunu yaz\" değil, \"neden\" diye sorun.",
+      "Deneyimli yazılımcılar: Cevaba nasıl ulaştığınızı gösterin.",
+      "Eğitmenler: Henüz bilmediklerinizi dürüstçe söyleyin.",
+      "Herkes: İnsan yapımı içeriği paylaşarak, parasını ödeyerek, gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
+      "Sonraki tıklama 3. yoklamayı açar. 30 saniye.",
+    ],
+  },
+  {
+    act: "5. Eğitmenler geri dönüyor",
+    name: "Eğitmenler geri dönüyor",
+    steps: [{ text: "Eğitmenleriniz yeniden ayağa kalkıyor" }],
+    notes: [
+      "\"Merak etmeyin. Eğitmenleriniz, ben de dâhil, neyin işe yarayıp neyin yaramadığından öğreniyor ve yeniden içerik üretiyor.\"",
+      "\"Bir eğitmen olarak öğrendiklerimi anlatayım.\"",
+    ],
+  },
+  {
+    act: "5. Eğitmenler geri dönüyor",
+    name: "Benim hatam",
+    steps: [{ text: "Eskiden üründen başlardım" }],
+    notes: [
+      "Uzun süre içeriğin, bir ürünün bilinirliğini artırmak için yapılmış basit bir uygulamaydı. Az katılım, az yorum, az beğeni.",
+      "Artık bir sorundan başlıyorsun ve başarıyı aldığın sorularla ölçüyorsun.",
+      "\"Bundan sonra gelip bana kendi işinizle ilgili soru sorarsanız, bu konuşmanın işe yaradığını öyle anlarım.\"",
+    ],
+  },
+  {
+    act: "5. Eğitmenler geri dönüyor",
+    name: "Hâlâ karşılık bulanlar",
+    steps: [{ caption: "Hâlâ karşılık bulanlar" }],
+    notes: [
+      "Atölyeler: İnsanlar bir şey yapar ve yardım yakındayken takılır.",
+      "Konuşmalar: sonrasındaki koridor sohbeti.",
+      "Videolar: İnsanlar birinin düşündüğünü, kafasının karıştığını ve toparlandığını görür.",
+      "Bloglar: Bugün yazdığın bir yazıyı yıllar sonra takılmış biri bulur.",
+      "Dokümantasyon hâlâ yazılımcıların bir numaralı öğrenme yolu (%59), yapay zekâ araçları ikinci (%53). Stack Overflow anketi 2026.",
+    ],
+  },
+  {
+    act: "5. Eğitmenler geri dönüyor",
     name: "Öğretenler",
     steps: [{ text: "Nasıl karar verdiğinizi ve hata ayıkladığınızı öğretin" }],
     notes: [
@@ -318,36 +417,12 @@ export const TR_SLIDES: readonly SlideText[] = [
     ],
   },
   {
-    act: "4. Üç seviye",
-    name: "Birbirimize borcumuz, nabız yoklaması 3",
-    steps: [{ text: "Birbirimize ne borçluyuz" }, CHECKIN],
-    notes: [
-      "Junior'lar: Sadece \"bunu yaz\" değil, \"neden\" diye sorun.",
-      "Deneyimli geliştiriciler: Cevaba nasıl ulaştığınızı gösterin.",
-      "Eğitmenler: Henüz bilmediklerinizi dürüstçe söyleyin.",
-      "Herkes: İnsan yapımı içeriği paylaşarak, parasını ödeyerek, gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
-      "Sonraki tıklama 3. yoklamayı açar. 30 saniye.",
-    ],
-  },
-  {
-    act: "5. İçeriden",
-    name: "Hâlâ karşılık bulanlar",
-    steps: [{ caption: "Hâlâ karşılık bulanlar" }],
-    notes: [
-      "Atölyeler: İnsanlar bir şey yapar ve yardım yakındayken takılır.",
-      "Konuşmalar: sonrasındaki koridor sohbeti.",
-      "Videolar: İnsanlar birinin düşündüğünü, kafasının karıştığını ve toparlandığını görür.",
-      "Bloglar: Bugün yazdığın bir yazıyı yıllar sonra takılmış biri bulur.",
-      "Dokümantasyon hâlâ geliştiricilerin bir numaralı öğrenme yolu (%59), yapay zekâ araçları ikinci (%53). Stack Overflow anketi 2026.",
-    ],
-  },
-  {
-    act: "5. İçeriden",
+    act: "5. Eğitmenler geri dönüyor",
     name: "Yerel içerik",
     steps: [
       {
         figure: "32 milyon",
-        line: "Hindistan'daki GitHub geliştiricisi, ABD'den sonra ikinci sırada",
+        line: "Hindistan'daki GitHub yazılımcısı, ABD'den sonra ikinci sırada",
         source: "GitHub Octoverse 2026, Digit üzerinden",
       },
     ],
@@ -359,29 +434,19 @@ export const TR_SLIDES: readonly SlideText[] = [
     ],
   },
   {
-    act: "5. İçeriden",
-    name: "Yapay zekâ çöpü",
+    act: "5. Eğitmenler geri dönüyor",
+    name: "AI slop",
     steps: [
       {
         figure: "%25",
-        line: "açık kaynağa gelen pull request'lerin bu kadarının yapay zekâ çöpü olduğu tahmin ediliyor",
+        line: "Açık kaynağa gelen pull request'lerin %25'inin AI slop olduğu tahmin ediliyor",
         source: "Linux Foundation Research, Ekim 2026",
       },
     ],
     notes: [
       "curl, doğrulanan raporlar %15'in üstünden %5'in altına düştükten sonra Ocak 2026'da bug bounty programını kapattı (Daniel Stenberg).",
-      "Çöp, kimse bir fikir getirmediğinde ya da sonucu kontrol etmediğinde yapay zekânın ürettiği şeydir.",
-      "15. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
-    ],
-  },
-  {
-    act: "5. İçeriden",
-    name: "Benim hatam",
-    steps: [{ text: "Eskiden üründen başlardım" }],
-    notes: [
-      "Uzun süre içeriğin, bir ürünün bilinirliğini artırmak için yapılmış basit bir uygulamaydı. Az katılım, az yorum, az beğeni.",
-      "Artık bir sorundan başlıyorsun ve başarıyı aldığın sorularla ölçüyorsun.",
-      "\"Bundan sonra gelip bana kendi işinizle ilgili soru sorarsanız, bu konuşmanın işe yaradığını öyle anlarım.\"",
+      "AI slop, kimse bir fikir getirmediğinde ya da sonucu kontrol etmediğinde yapay zekânın ürettiği şeydir.",
+      "16. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
     ],
   },
   {
@@ -390,7 +455,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [{ text: "Bildiklerim ve bilmediklerim" }],
     notes: [
       "\"Size her işin güvende olduğunu söyleyemem. 2030'un nasıl olacağını bilmiyorum.\"",
-      "\"Bildiğim şu: Avrupa'da milyonlarca geliştirici açığı var. Nedenini sorduğunuzda öğrenme hâlâ işe yarıyor. Ve bu yıl kendi işimde zor kısımları hâlâ ben yaptım.\"",
+      "\"Bildiğim şu: Avrupa'da milyonlarca yazılımcı açığı var. Nedenini sorduğunuzda öğrenme hâlâ işe yarıyor. Ve bu yıl kendi işimde zor kısımları hâlâ ben yaptım.\"",
       "\"Yapay zekâ benim yaratıcılığımı işe yansıtıyor. Benim aklıma gelmeyeni o bulmuyor.\"",
       "Yavaş, sakin, bu kısımda şaka yok.",
     ],
@@ -428,7 +493,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
     ],
   },
   experienced: {
-    label: "Deneyimli bir geliştiriciyim",
+    label: "Deneyimli bir yazılımcıyım",
     steps: [
       "Bu hafta en junior ekip arkadaşınızla 30 dakikalık eşli çalışma ayarlayın.",
       "Bir sonraki kod incelemenizde kodu okumadan önce spec'i isteyin.",

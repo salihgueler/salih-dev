@@ -8,7 +8,7 @@ export const JOIN_PATH = `${TALK_BASE}join/`;
 export const RESOURCES_PATH = `${JOIN_PATH}#resources`;
 
 export const TALK_TITLE = "Who teaches the developers when the educators stop?";
-export const CHECKIN_QUESTION = "How are you feeling about the future?";
+export const CHECKIN_QUESTION = "How do you feel about the future of the software industry?";
 
 /**
  * Real headlines, quoted word for word, for the noise slide and the turn on
@@ -94,11 +94,18 @@ const SRC = {
   anthropic: "https://www.infoq.com/news/2026/02/ai-coding-skill-formation/",
   octoverse: "https://www.digit.in/features/general/github-octoverse-2026-india-is-the-second-largest-developer-hub-and-growing-faster-than-the-us.html",
   linuxFoundation: "https://www.linuxfoundation.org/press/new-lf-research-survey-shows-generative-ai-cuts-open-source-coding-time-in-half-but-25-of-incoming-pull-requests-are-considered-ai-slop",
+  jetbrains2026: "https://blog.jetbrains.com/research/2026/04/which-ai-coding-tools-do-developers-actually-use-at-work/",
+  jetbrains2025: "https://blog.jetbrains.com/research/2025/10/state-of-developer-ecosystem-2025/",
+  sonar: "https://www.sonarsource.com/blog/state-of-code-developer-survey-report-the-current-reality-of-ai-coding/",
+  stackOverflowAi: "https://survey.stackoverflow.co/2026/ai/data",
+  crockford: "http://web.archive.org/web/20101204175304/http://developer.yahoo.com/yui/theater/video.php?v=crockonjs-1",
+  wizMoltbook: "https://wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys",
+  openaiAxios: "https://openai.com/index/axios-developer-tool-compromise",
 } as const;
 
 /**
- * The 32 slides, in the order of the outline
- * (learning-in-the-age-of-ai-talk.md). The audience sees one drawing, one line
+ * The 34 slides, in the order of the v6 outline
+ * (who-teaches-the-developers-v6-outline-tr.md). The audience sees one drawing, one line
  * or one number per step; everything else is in `notes`, which only the
  * presenter view and the clicker show.
  */
@@ -125,7 +132,7 @@ export const SLIDES: readonly Slide[] = [
       {
         kind: "drawing",
         drawing: "hands",
-        caption: "Have you wondered, this year, whether AI makes your work pointless?",
+        caption: "Have you wondered, this year, whether AI will take your job?",
       },
     ],
     notes: [
@@ -242,6 +249,7 @@ export const SLIDES: readonly Slide[] = [
       "The second sentence matters: the whole UK job market is weak, not only tech.",
       "Next click: the US. The drop started in 2022, before ChatGPT. Yale's Budget Lab finds no clear evidence yet that AI is causing labor market disruption.",
       "Be fair: Stanford finds a real AI signal for 22 to 25 year olds in the most exposed US jobs. Say \"mostly the economy\".",
+      "Turn: \"It's hard, and AI alone isn't the reason. Now the good news.\" From here the talk turns positive.",
     ],
   },
   {
@@ -270,6 +278,31 @@ export const SLIDES: readonly Slide[] = [
   {
     number: 10,
     act: "2. We always copy-pasted",
+    name: "A fad",
+    steps: [{ kind: "statement", text: "New tools always get called a fad first" }],
+    notes: [
+      "Douglas Crockford, author of \"JavaScript: The Good Parts\". As a student at San Francisco State University he wrote programs on punched cards.",
+      "The campus had two ways to work: hand in a batch of cards, or use timesharing from a Teletype terminal. He argued with the programmers in the computer center basement about which was better.",
+      "The batch side called timesharing a fad. Their reason was discipline: think the whole program through and hand in a flawless one.",
+      "His conclusion: \"they had never tried it and they never understood it.\"",
+      "Link it: \"We hear the same lines about AI today. Try it before you judge it.\"",
+      "Source: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 January 2010.",
+    ],
+  },
+  {
+    number: 11,
+    act: "2. We always copy-pasted",
+    name: "Copy-paste in a new form",
+    steps: [{ kind: "drawing", drawing: "copy-paste", caption: "AI is copy-paste in a new form" }],
+    notes: [
+      "We used to copy one Stack Overflow answer. Now we accept a whole feature an agent wrote. Same habit, bigger copy.",
+      "\"The developers who did well read the answer before they pasted it. Same skill now.\"",
+      "Turn: \"Copying isn't new. Look at the numbers.\"",
+    ],
+  },
+  {
+    number: 12,
+    act: "2. We always copy-pasted",
     name: "We have always copied",
     steps: [
       {
@@ -287,35 +320,56 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 11,
-    act: "2. We always copy-pasted",
-    name: "Sometimes it cost us",
-    steps: [{ kind: "drawing", drawing: "open-lock", caption: "Sometimes the copy cost us" }],
-    notes: [
-      "15.4% of 1.3 million Android apps contained security code copied from Stack Overflow, and 97.9% of those had at least one insecure snippet (Fischer et al., IEEE S&P 2017).",
-      "One breath: people copied code that worked, shipped it, and it was insecure.",
-      "Optional cut if you run long.",
-    ],
-  },
-  {
-    number: 12,
-    act: "2. We always copy-pasted",
-    name: "A whole feature",
-    steps: [{ kind: "drawing", drawing: "copy-paste", caption: "Now the answer is a whole feature" }],
-    notes: [
-      "Same habit, bigger copy. The risk was always shipping code nobody understood.",
-      "\"The developers who did well read the answer before they pasted it. Same skill now.\"",
-    ],
-  },
-  {
     number: 13,
     act: "2. We always copy-pasted",
-    name: "Check-in 2",
-    steps: [{ kind: "checkin", checkin: 2 }],
-    notes: ["30 seconds. React to the shift. If nothing moved: \"Fine, I have 25 more minutes.\""],
+    name: "Everyone uses it",
+    steps: [
+      {
+        kind: "number",
+        figure: "90%",
+        line: "of developers regularly use AI tools at work, up from 85% a year earlier",
+        source: "JetBrains, 2025 and January 2026",
+        sourceHref: SRC.jetbrains2026,
+      },
+      {
+        kind: "number",
+        figure: "42%",
+        line: "of committed code is written by AI, by developers' own estimate",
+        source: "Sonar State of Code, January 2026",
+        sourceHref: SRC.sonar,
+      },
+      {
+        kind: "number",
+        figure: "9.6%",
+        line: "of developers use AI answers as they are",
+        source: "Stack Overflow Developer Survey 2026",
+        sourceHref: SRC.stackOverflowAi,
+      },
+    ],
+    notes: [
+      "The message: use is high and rising, AI writes less than half of the code, and most people still check it.",
+      "The 42% is developers' own estimate, not a measurement. They expect 65% by 2027 (Sonar).",
+      "Last step: 76% of developers run an AI answer locally before using it (Stack Overflow 2026).",
+      "If someone asks about Google: Sundar Pichai said in April 2026 that 75% of new code at Google is AI-generated. That is one company's claim, with no published method.",
+      "Bridge: 96% of developers don't fully trust AI-generated code, but only 48% always check it before committing (Sonar).",
+    ],
   },
   {
     number: 14,
+    act: "2. We always copy-pasted",
+    name: "We paid the price",
+    steps: [{ kind: "drawing", drawing: "open-lock", caption: "Sometimes we paid the price" }],
+    notes: [
+      "Moltbook, February 2026. Its founder wrote: \"I didn't write a single line of code.\"",
+      "Wiz researchers found its production database open within minutes. 1.5 million API keys and 35,000 email addresses were exposed (Wiz).",
+      "axios, 31 March 2026: attackers took over the maintainer's npm account and published two backdoored versions, live for about three hours. OpenAI's Mac app-signing pipeline pulled one in automatically, and OpenAI had every Mac user update.",
+      "The axios case had no AI in it. It was social engineering, so don't link it to AI on stage.",
+      "In both cases, code nobody had read went to production.",
+      "Turn: \"Here's what I did instead, with my own site.\"",
+    ],
+  },
+  {
+    number: 15,
     act: "3. The driver's seat",
     name: "One hour, one spec",
     steps: [
@@ -327,13 +381,16 @@ export const SLIDES: readonly Slide[] = [
       },
     ],
     notes: [
-      "One minute. A worked example of a technique, not a story about you.",
-      "One spec file, one design image, one coding assistant, 19 blog posts imported.",
+      "Tell it as a story, under 90 seconds.",
+      "For months salih.dev redirected somewhere else, and you never had a free day to build it. So you changed the question: what can I get done in one hour?",
+      "After dropping your son at school, you sat in a cafe nearby. First you had AI make a design image, then you wrote a one-page spec.",
+      "The assistant made a plan and asked for your approval. You watched it. At one point it was building something that made sense to it but not to you, and you corrected it.",
+      "An hour later you had a working site with 19 blog posts imported. The import script required metadata you had reviewed for each post, so nothing went in unread.",
       "Never name the coding assistant on the slides.",
     ],
   },
   {
-    number: 15,
+    number: 16,
     act: "3. The driver's seat",
     name: "What the spec did",
     steps: [{ kind: "drawing", drawing: "spec", caption: "Write the spec before the code" }],
@@ -344,7 +401,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 16,
+    number: 17,
     act: "3. The driver's seat",
     name: "Driver's seat loop",
     steps: [{ kind: "drawing", drawing: "loop", caption: "Stay in the driver's seat" }],
@@ -354,7 +411,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 17,
+    number: 18,
     act: "3. The driver's seat",
     name: "Beyond prompting",
     steps: [1, 2, 3, 4, 5].map((reveal) => ({
@@ -371,35 +428,28 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 18,
+    number: 19,
     act: "3. The driver's seat",
     name: "When the struggle disappears",
     steps: [
       {
         kind: "number",
         figure: "67% vs 50%",
-        line: "quiz scores after learning a new library by hand, and with AI",
+        line: "quiz scores after learning a new library on your own, and with AI",
         source: "Anthropic, January 2026, via InfoQ",
         sourceHref: SRC.anthropic,
       },
-    ],
-    notes: ["The AI group was not significantly faster. 52 developers, randomized.", "Deliver plainly."],
-  },
-  {
-    number: 19,
-    act: "3. The driver's seat",
-    name: "Asking why",
-    steps: [
       {
         kind: "number",
         figure: "86% vs 39%",
-        line: "top quiz scores: asked AI why it works, or only had it write the code",
+        line: "top quiz scores: people who asked AI why, and people who only had it write the code",
         source: "Anthropic, January 2026, via InfoQ",
         sourceHref: SRC.anthropic,
       },
     ],
     notes: [
-      "The full ranges: 65 to 86% for asking why, 24 to 39% for only having it write the code. The slide shows the top of each range.",
+      "The AI group was not significantly faster. 52 developers, randomized. Deliver plainly.",
+      "Next click. The full ranges are 65 to 86% for asking why, and 24 to 39% for only having it write the code. The slide shows the top of each range.",
       "The turning point. Slow down and smile.",
     ],
   },
@@ -411,12 +461,33 @@ export const SLIDES: readonly Slide[] = [
     notes: [
       "\"Desirable difficulty\" (Bjork and Bjork, UCLA, 2020).",
       "\"Think of a bug you still remember years later. Now think of one you pasted a fix for last week.\" Five seconds of silence.",
-      "\"So what does this look like at different points in a career?\"",
+      "Turn: \"Time to check in with the room.\"",
     ],
   },
   {
     number: 21,
-    act: "4. Three levels",
+    act: "3. The driver's seat",
+    name: "Check-in 2",
+    steps: [{ kind: "checkin", checkin: 2 }],
+    notes: ["30 seconds. React to the shift. If nothing moved: \"Fine, we're not done yet.\""],
+  },
+  {
+    number: 22,
+    act: "4. You",
+    name: "Who teaches?",
+    steps: [
+      { kind: "statement", text: "So who teaches the developers when the educators stop?" },
+      { kind: "statement", text: "You! You teach each other." },
+    ],
+    notes: [
+      "Ask the room and wait two seconds.",
+      "Next click: give the answer yourself, out loud.",
+      "\"Now I'm giving everyone a job.\"",
+    ],
+  },
+  {
+    number: 23,
+    act: "4. You",
     name: "Early career",
     steps: [{ kind: "drawing", drawing: "ladder-climber", caption: "Early career: ask why, and talk to people" }],
     notes: [
@@ -426,8 +497,8 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 22,
-    act: "4. Three levels",
+    number: 24,
+    act: "4. You",
     name: "Experienced developers",
     steps: [
       {
@@ -446,8 +517,8 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 23,
-    act: "4. Three levels",
+    number: 25,
+    act: "4. You",
     name: "Seniors and juniors",
     steps: [{ kind: "statement", text: "Pair with a junior this week" }],
     notes: [
@@ -459,18 +530,8 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 24,
-    act: "4. Three levels",
-    name: "People who teach",
-    steps: [{ kind: "statement", text: "Teach how you decide and debug" }],
-    notes: [
-      "Start from a problem people have.",
-      "A format to try: attendees write a short spec for something they need, then build it with an agent while you coach the steering.",
-    ],
-  },
-  {
-    number: 25,
-    act: "4. Three levels",
+    number: 26,
+    act: "4. You",
     name: "What we owe each other, check-in 3",
     steps: [{ kind: "statement", text: "What we owe each other" }, { kind: "checkin", checkin: 3 }],
     notes: [
@@ -482,8 +543,29 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 26,
-    act: "5. From the inside",
+    number: 27,
+    act: "5. The educators are back",
+    name: "The educators are back",
+    steps: [{ kind: "statement", text: "Your educators are getting back on their feet" }],
+    notes: [
+      "\"Don't worry. Your educators, me included, are learning from what worked and what didn't, and making content again.\"",
+      "\"Here is what I learned as an educator.\"",
+    ],
+  },
+  {
+    number: 28,
+    act: "5. The educators are back",
+    name: "My mistake",
+    steps: [{ kind: "statement", text: "I used to start from the product" }],
+    notes: [
+      "For a long time your content was a basic app built to raise awareness of a product. Low turnout, few comments, few likes.",
+      "Now you start from a problem, and measure success by the questions you get.",
+      "\"If you come and ask me about your own work after this, that's how I'll know this talk worked.\"",
+    ],
+  },
+  {
+    number: 29,
+    act: "5. The educators are back",
     name: "What still lands",
     steps: [{ kind: "drawing", drawing: "formats", caption: "What still lands" }],
     notes: [
@@ -495,8 +577,18 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 27,
-    act: "5. From the inside",
+    number: 30,
+    act: "5. The educators are back",
+    name: "People who teach",
+    steps: [{ kind: "statement", text: "Teach how you decide and debug" }],
+    notes: [
+      "Start from a problem people have.",
+      "A format to try: attendees write a short spec for something they need, then build it with an agent while you coach the steering.",
+    ],
+  },
+  {
+    number: 31,
+    act: "5. The educators are back",
     name: "Local content",
     steps: [
       {
@@ -516,8 +608,8 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 28,
-    act: "5. From the inside",
+    number: 32,
+    act: "5. The educators are back",
     name: "AI slop",
     steps: [
       {
@@ -532,22 +624,11 @@ export const SLIDES: readonly Slide[] = [
     notes: [
       "curl ended its bug bounty in January 2026, after confirmed reports fell from over 15% to under 5% (Daniel Stenberg).",
       "Slop is what AI produces when nobody brought an idea or checked the result.",
-      "Link to slide 15: the spec was the idea, and you checked the output.",
+      "Link to slide 16: the spec was the idea, and you checked the output.",
     ],
   },
   {
-    number: 29,
-    act: "5. From the inside",
-    name: "My mistake",
-    steps: [{ kind: "statement", text: "I used to start from the product" }],
-    notes: [
-      "For a long time your content was a basic app built to raise awareness of a product. Low turnout, few comments, few likes.",
-      "Now you start from a problem, and measure success by the questions you get.",
-      "\"If you come and ask me about your own work after this, that's how I'll know this talk worked.\"",
-    ],
-  },
-  {
-    number: 30,
+    number: 33,
     act: "Close",
     name: "What I know, and what I don't",
     steps: [{ kind: "statement", text: "What I know, and what I don't" }],
@@ -559,7 +640,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 31,
+    number: 34,
     act: "Close",
     name: "Check-in 4, before and after",
     steps: [{ kind: "checkin", checkin: 4 }, { kind: "compare" }],
@@ -646,7 +727,7 @@ export function slidesFor(lang: Lang): readonly Slide[] {
 }
 
 /** The position from which phones show the takeaway cards (after check-in 4). */
-export const TAKEAWAYS_FROM = { slide: 31, step: 1 } as const;
+export const TAKEAWAYS_FROM = { slide: 34, step: 1 } as const;
 
 export type Takeaway = Readonly<{ id: string; label: string; steps: readonly string[] }>;
 
@@ -750,7 +831,11 @@ export const RESOURCES: readonly ResourceGroup[] = [
       { label: "METR: experienced developers and AI tools (2025)", href: "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" },
       { label: "Bjork and Bjork: desirable difficulties (2020)", href: "https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2021/01/RABjorkELBjorkJARMAC2020ForPostingSingleSpaced.pdf" },
       { label: "Stack Overflow: how often people copy and paste (2021)", href: SRC.stackOverflowCopy },
-      { label: "Fischer et al.: Stack Overflow Considered Harmful? (2017)", href: "https://arxiv.org/abs/1710.03135v1" },
+      { label: "Crockford on JavaScript, Volume One: The Early Years (2010)", href: SRC.crockford },
+      { label: "JetBrains: which AI coding tools developers use at work (Jan 2026)", href: SRC.jetbrains2026 },
+      { label: "JetBrains: State of Developer Ecosystem 2025", href: SRC.jetbrains2025 },
+      { label: "Sonar: State of Code developer survey (Jan 2026)", href: SRC.sonar },
+      { label: "Stack Overflow Developer Survey 2026: AI", href: SRC.stackOverflowAi },
     ],
   },
   {
@@ -760,6 +845,8 @@ export const RESOURCES: readonly ResourceGroup[] = [
       { label: "Graphite: AI content and search", href: "https://graphite.io/five-percent/research/ai-content-and-search" },
       { label: "Linux Foundation Research: GenAI and open source (Oct 2026)", href: SRC.linuxFoundation },
       { label: "Daniel Stenberg: the end of the curl bug bounty", href: "https://daniel.haxx.se/blog/2026/01/26/the-end-of-the-curl-bug-bounty/" },
+      { label: "Wiz: the exposed Moltbook database (Feb 2026)", href: SRC.wizMoltbook },
+      { label: "OpenAI: the axios developer tool compromise (Mar 2026)", href: SRC.openaiAxios },
       { label: "GitHub Octoverse 2026, via Digit", href: SRC.octoverse },
       { label: "Guo: non-native English speakers learning programming (CHI 2018)", href: "https://pg.ucsd.edu/publications/non-native-english-speakers-learning-programming_CHI-2018.pdf" },
       { label: "GitHub: Copilot generally available (Jun 2022)", href: "https://github.blog/news-insights/product-news/github-copilot-is-generally-available-to-all-developers/" },

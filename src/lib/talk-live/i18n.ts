@@ -15,11 +15,11 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = { en: "English", tr: "
 const UI = {
   talkTitle: {
     en: "Who teaches the developers when the educators stop?",
-    tr: "Eğitmenler bıraktığında geliştiricilere kim öğretecek?",
+    tr: "Eğitmenler bıraktığında yazılımcılara kim öğretecek?",
   },
   checkinQuestion: {
-    en: "How are you feeling about the future?",
-    tr: "Gelecekle ilgili ne hissediyorsunuz?",
+    en: "How do you feel about the future of the software industry?",
+    tr: "Yazılım sektörünün geleceği hakkında ne hissediyorsunuz?",
   },
   scanToJoin: { en: "Scan to join", tr: "Katılmak için kodu okutun" },
   checkinOf: { en: "Check-in {n} of 4", tr: "Nabız yoklaması {n}/4" },
