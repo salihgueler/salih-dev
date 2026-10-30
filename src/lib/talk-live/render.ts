@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "../../config/site-origin";
 import { drawDrawing, drawFace, drawQr, drawReaction, ACCENT, FAINT, INK } from "./drawings";
 import { CHECKIN_QUESTION, JOIN_PATH, SLIDES } from "./slides";
 import { stats } from "./state";
@@ -29,8 +30,12 @@ function svg(className: string): SVGSVGElement {
   return node;
 }
 
+/**
+ * The join link in the QR code always points at salih.dev, because the screen
+ * may be served from the presenter's laptop (127.0.0.1), which phones can't reach.
+ */
 export function joinUrl(): string {
-  return new URL(JOIN_PATH, window.location.origin).toString();
+  return new URL(JOIN_PATH, SITE_ORIGIN).toString();
 }
 
 function caption(text: string, meta: string): HTMLElement {
@@ -194,7 +199,7 @@ export function renderScreen(state: LiveState): HTMLElement {
       if (screen.photoSlot) root.appendChild(el("div", "tl-photo-slot", screen.photoSlot));
       if (screen.qr) {
         const href = screen.qr.href.startsWith("/")
-          ? new URL(screen.qr.href, window.location.origin).toString()
+          ? new URL(screen.qr.href, SITE_ORIGIN).toString()
           : screen.qr.href;
         root.appendChild(qrBlock(href, screen.qr.label));
       }

@@ -55,6 +55,8 @@ export interface SalihDevDeliveryStackProps extends StackProps {
   readonly readerCountsTable: dynamodb.ITableV2;
   /** The comments table from the state stack (comments feature). */
   readonly commentsTable: dynamodb.ITableV2;
+  /** The live talk table from the state stack (talk-live feature). */
+  readonly talkLiveTable: dynamodb.ITableV2;
 }
 
 export class SalihDevDeliveryStack extends Stack {
@@ -443,6 +445,41 @@ export class SalihDevDeliveryStack extends Stack {
       true,
     );
 
+    // --- Live talk API (talk-live feature) ---
+    // `GET /api/live/<talk>/state`, `POST .../answer`, `POST .../react`: the
+    // audience side of a live talk. Reachable only through CloudFront, like the
+    // readers API. The presenter moves the slides through the IAM content API.
+    const talkLiveLogGroup = new logs.LogGroup(this, "TalkLiveLogs", {
+      removalPolicy: RemovalPolicy.DESTROY,
+      retention: logs.RetentionDays.ONE_MONTH,
+    });
+    const talkLiveFunction = new NodejsFunction(this, "TalkLiveFunction", {
+      architecture: lambda.Architecture.ARM_64,
+      bundling: { minify: true, target: "node24" },
+      depsLockFilePath: path.resolve(__dirname, "../package-lock.json"),
+      entry: path.resolve(__dirname, "../functions/talk-live.ts"),
+      environment: {
+        TALK_LIVE_TABLE_NAME: props.talkLiveTable.tableName,
+      },
+      logGroup: talkLiveLogGroup,
+      memorySize: 256,
+      projectRoot: path.resolve(__dirname, "../.."),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      timeout: Duration.seconds(5),
+    });
+    // Reads the state, tallies and reaction counts (GetItem, Query) and moves
+    // counts with atomic updates (UpdateItem). It never deletes.
+    talkLiveFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"],
+        resources: [props.talkLiveTable.tableArn],
+      }),
+    );
+    suppressBasicLambdaLoggingPolicy(
+      talkLiveFunction,
+      "one-month live talk execution logs",
+    );
+
     // --- AppConfig feature-flag control plane (render-rollout-flag) ---
     // The application, the `production` environment with the render-error and
     // p95 alarms as monitors, and the feature-flag profile holding
@@ -613,6 +650,12 @@ export class SalihDevDeliveryStack extends Stack {
     const readersOrigin =
       origins.FunctionUrlOrigin.withOriginAccessControl(readersFunctionUrl);
 
+    const talkLiveFunctionUrl = talkLiveFunction.addFunctionUrl({
+      authType: lambda.FunctionUrlAuthType.AWS_IAM,
+    });
+    const talkLiveOrigin =
+      origins.FunctionUrlOrigin.withOriginAccessControl(talkLiveFunctionUrl);
+
     // The Lambda is reachable only through CloudFront: its Function URL uses
     // IAM auth and is fronted with Origin Access Control, so it is never a
     // world-reachable endpoint.
@@ -719,6 +762,34 @@ export class SalihDevDeliveryStack extends Stack {
     const commentsBehavior: cloudfront.BehaviorOptions = {
       ...readersBehavior,
       origin: commentsOrigin,
+    };
+
+    // --- Live talk API behavior (talk-live feature) ---
+    // The state GET is the same for everyone and changes every second, so the
+    // edge caches it for one second (the function sends `s-maxage=1`) and a full
+    // room polling costs about one origin call per second. Nothing about the
+    // visitor is in the cache key. POSTs are never cached. The request policy is
+    // the readers one: only the `vid` cookie reaches the function, which the
+    // answer and reaction POSTs use.
+    const talkLiveCachePolicy = new cloudfront.CachePolicy(
+      this,
+      "TalkLiveCachePolicy",
+      {
+        cachePolicyName: "salih-dev-talk-live",
+        defaultTtl: Duration.seconds(1),
+        maxTtl: Duration.seconds(1),
+        minTtl: Duration.seconds(0),
+        headerBehavior: cloudfront.CacheHeaderBehavior.none(),
+        cookieBehavior: cloudfront.CacheCookieBehavior.none(),
+        queryStringBehavior: cloudfront.CacheQueryStringBehavior.none(),
+        enableAcceptEncodingGzip: true,
+        enableAcceptEncodingBrotli: true,
+      },
+    );
+    const talkLiveBehavior: cloudfront.BehaviorOptions = {
+      ...readersBehavior,
+      cachePolicy: talkLiveCachePolicy,
+      origin: talkLiveOrigin,
     };
 
     // --- API-authored slide-deck origin (content bucket, read-only, scoped) ---
@@ -862,6 +933,8 @@ export class SalihDevDeliveryStack extends Stack {
         "/api/readers/*": readersBehavior,
         // Blog comments (comments feature).
         "/api/comments/*": commentsBehavior,
+        // Live talk check-ins and reactions (talk-live feature).
+        "/api/live/*": talkLiveBehavior,
       },
       certificate,
       defaultBehavior: {
@@ -914,13 +987,18 @@ export class SalihDevDeliveryStack extends Stack {
       principal: new iam.ServicePrincipal("cloudfront.amazonaws.com"),
       sourceArn: `arn:${this.partition}:cloudfront::${this.account}:distribution/${distribution.distributionId}`,
     });
-    // Same gap for the comments and readers Function URLs.
+    // Same gap for the comments, readers and live talk Function URLs.
     commentsFunction.addPermission("AllowCloudFrontInvokeFunction", {
       action: "lambda:InvokeFunction",
       principal: new iam.ServicePrincipal("cloudfront.amazonaws.com"),
       sourceArn: `arn:${this.partition}:cloudfront::${this.account}:distribution/${distribution.distributionId}`,
     });
     readersFunction.addPermission("AllowCloudFrontInvokeFunction", {
+      action: "lambda:InvokeFunction",
+      principal: new iam.ServicePrincipal("cloudfront.amazonaws.com"),
+      sourceArn: `arn:${this.partition}:cloudfront::${this.account}:distribution/${distribution.distributionId}`,
+    });
+    talkLiveFunction.addPermission("AllowCloudFrontInvokeFunction", {
       action: "lambda:InvokeFunction",
       principal: new iam.ServicePrincipal("cloudfront.amazonaws.com"),
       sourceArn: `arn:${this.partition}:cloudfront::${this.account}:distribution/${distribution.distributionId}`,
@@ -1171,6 +1249,7 @@ export class SalihDevDeliveryStack extends Stack {
       contentBucket: props.contentBucket,
       distribution,
       publisherProject: project,
+      talkLiveTable: props.talkLiveTable,
       // The render rollout is active (Parts 1-2): write paths dual-write to the
       // publisher so the baked pages the off path serves stay current. Flip to
       // false when the flag is removed (Step 11).

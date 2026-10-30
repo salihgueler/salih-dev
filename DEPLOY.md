@@ -946,3 +946,49 @@ environment. It fires on two or more comments API failures in a minute. Turning
 404 at once. Visitors get 3 comments an hour each. The honeypot field and the
 link limit (two per comment) catch simple bots. Everything else waits for you
 in the queue.
+
+## 14. Present a live talk
+
+The talk at `/talks/who-teaches-the-developers/` has live check-ins and
+reactions. Phones join on salih.dev. The slides move only from your laptop.
+
+- `GET /api/live/<talk>/state`, `POST .../answer` and `POST .../react` are the
+  public side, behind CloudFront like `/api/readers`. CloudFront caches the state
+  for one second, so a full room polling costs about one function call a second.
+- `POST /v1/talks/live/<talk>/control` on the content API moves the slides. It
+  is IAM-authenticated and takes the same root-only allowlist as every other
+  content API route.
+- Answers and reactions are accepted until four hours after your last slide
+  move. One answer per browser per check-in (changing it moves the one count),
+  and one reaction per browser every two seconds. Clearing cookies gets a new
+  browser id, like any anonymous poll.
+
+Deploy `SalihDevState` (the `TalkLive` table) before `SalihDevDelivery`, as in
+sections 3 and 4.
+
+### On the day
+
+```sh
+aws login --profile personal
+aws sts get-caller-identity --profile personal
+npm run build
+SITE_CONTENT_API="<ContentApiUrl>" npm run talk:present
+```
+
+The command checks that the content API accepts your credentials, then serves
+the site on `127.0.0.1:4323` only and prints the screen, presenter and clicker
+URLs. Put the screen on the projector (`F` for full screen) and keep the
+presenter view on the laptop. Arrow keys, Page Up/Down and a presentation
+clicker work in either window. The phone clicker on salih.dev shows your notes
+and follows the laptop. It can't move the slides.
+
+The credentials come from the `aws login` session for `AWS_PROFILE` (default
+`personal`) and refresh while the session lasts. If a move fails, the
+presenter view and the clicker show the error in red and the terminal prints
+it. Run `aws login --profile personal` again and keep going.
+
+After rehearsing, press **Reset rehearsal** in the presenter view. It starts a
+new session: every answer, including the simulated ones, is gone from the
+screen and the phones, and the talk goes back to slide 1.
+
+`npm run dev` still rehearses in one browser with no backend.

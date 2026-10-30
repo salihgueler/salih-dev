@@ -40,6 +40,8 @@ export interface ContentApiProps {
    * the dual write is a no-op and the grant is not added.
    */
   rolloutActive: boolean;
+  /** The live talk table; the control route moves the slides. */
+  talkLiveTable: dynamodb.ITableV2;
 }
 
 export class ContentApi extends Construct {
@@ -222,6 +224,39 @@ export class ContentApi extends Construct {
           "dynamodb:DeleteItem",
         ],
         resources: [props.commentsTable.tableArn],
+      }),
+    );
+
+    // Live talk control (talk-live feature): editor-only, on this IAM API.
+    const talkLiveControlLogs = new logs.LogGroup(this, "TalkLiveControlLogs", {
+      removalPolicy: RemovalPolicy.DESTROY,
+      retention: logs.RetentionDays.ONE_MONTH,
+    });
+    const talkLiveControlFunction = new NodejsFunction(
+      this,
+      "TalkLiveControlFunction",
+      {
+        architecture: lambda.Architecture.ARM_64,
+        bundling: { minify: true, target: "node24" },
+        depsLockFilePath: lockFile,
+        entry: path.resolve(__dirname, "../functions/talk-live-control.ts"),
+        environment: {
+          CONTENT_ALLOWED_CALLER_ARNS: props.allowedCallerArns.join(","),
+          TALK_LIVE_TABLE_NAME: props.talkLiveTable.tableName,
+        },
+        logGroup: talkLiveControlLogs,
+        memorySize: 256,
+        projectRoot,
+        runtime: lambda.Runtime.NODEJS_24_X,
+        timeout: Duration.seconds(10),
+      },
+    );
+    // Writes the position row and rehearsal tallies (UpdateItem) and answers
+    // with the audience state (GetItem, Query). It never deletes.
+    talkLiveControlFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:UpdateItem"],
+        resources: [props.talkLiveTable.tableArn],
       }),
     );
 
@@ -441,6 +476,14 @@ export class ContentApi extends Construct {
       methods: [apigwv2.HttpMethod.DELETE],
       path: "/v1/comments/{slug}/{commentId}",
     });
+    api.addRoutes({
+      integration: new HttpLambdaIntegration(
+        "TalkLiveControlIntegration",
+        talkLiveControlFunction,
+      ),
+      methods: [apigwv2.HttpMethod.POST],
+      path: "/v1/talks/live/{talkId}/control",
+    });
 
     const accessLogs = new logs.LogGroup(this, "AccessLogs", {
       removalPolicy: RemovalPolicy.DESTROY,
@@ -471,6 +514,7 @@ export class ContentApi extends Construct {
       talkUploadCompleteFunction,
       talkRecordsFunction,
       commentModerationFunction,
+      talkLiveControlFunction,
     ]) {
       suppressBasicLambdaLoggingPolicy(fn, "one-month API execution logs");
     }

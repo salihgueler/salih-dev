@@ -31,6 +31,7 @@ function createStacks() {
     hostedZone: state.hostedZone,
     readerCountsTable: state.readerCountsTable,
     commentsTable: state.commentsTable,
+    talkLiveTable: state.talkLiveTable,
   });
   return {
     app,
@@ -302,6 +303,7 @@ test("exposes exactly the IAM-authorized content and talk routes with shared thr
       "GET /v1/content",
       "GET /v1/talks/records",
       "POST /v1/comments/pending/{commentId}/approval",
+      "POST /v1/talks/live/{talkId}/control",
       "POST /v1/talks/uploads",
       "POST /v1/talks/uploads/{deckId}/completion",
       "PUT /v1/content",
@@ -678,13 +680,14 @@ test("adds no extra storage, identity, or public editor surface", () => {
   delivery.resourceCountIs("AWS::IAM::AccessKey", 0);
   delivery.resourceCountIs("AWS::Cognito::UserPool", 0);
   delivery.resourceCountIs("AWS::Cognito::IdentityPool", 0);
-  // The reader-counts and comments tables, both in the state stack.
-  state.resourceCountIs("AWS::DynamoDB::GlobalTable", 2);
+  // The reader-counts, comments and live talk tables, all in the state stack.
+  state.resourceCountIs("AWS::DynamoDB::GlobalTable", 3);
   delivery.resourceCountIs("AWS::DynamoDB::GlobalTable", 0);
-  // Three Function URLs, the render origin, the reader-counts API and the
-  // comments API, all IAM-authed (reachable only through CloudFront via OAC),
-  // not a public editor surface. Comment moderation is on the IAM content API.
-  delivery.resourceCountIs("AWS::Lambda::Url", 3);
+  // Four Function URLs, the render origin, the reader-counts API, the
+  // comments API and the live talk API, all IAM-authed (reachable only through
+  // CloudFront via OAC), not a public editor surface. Comment moderation and
+  // live talk control are on the IAM content API.
+  delivery.resourceCountIs("AWS::Lambda::Url", 4);
   for (const url of Object.values(delivery.findResources("AWS::Lambda::Url"))) {
     assert.equal(url.Properties.AuthType, "AWS_IAM");
   }
@@ -991,9 +994,10 @@ test("adds privacy-first analytics and low-cost monitoring", () => {
   delivery.resourceCountIs("AWS::Athena::NamedQuery", 3);
 
   // Monitoring: analytics widget, homepage checker, five content API functions,
-  // comment moderation, the request-time render function, the reader-counts
-  // and comments APIs, operations dashboard, and no browser canary.
-  delivery.resourceCountIs("AWS::Lambda::Function", 11);
+  // comment moderation, live talk control, the request-time render function,
+  // the reader-counts, comments and live talk APIs, operations dashboard, and
+  // no browser canary.
+  delivery.resourceCountIs("AWS::Lambda::Function", 13);
   const lambdaFunctions = delivery.findResources("AWS::Lambda::Function");
   const contentAllowLists = Object.values(lambdaFunctions)
     .map(
@@ -1001,7 +1005,8 @@ test("adds privacy-first analytics and low-cost monitoring", () => {
         resource.Properties.Environment?.Variables?.CONTENT_ALLOWED_CALLER_ARNS,
     )
     .filter(Boolean);
-  assert.equal(contentAllowLists.length, 6);
+  // Five content API functions, comment moderation and live talk control.
+  assert.equal(contentAllowLists.length, 7);
   const serializedAllowLists = JSON.stringify(contentAllowLists);
   assert.match(serializedAllowLists, /:iam::111111111111:root/);
   assert.doesNotMatch(serializedAllowLists, /salih-dev-editor/);

@@ -43,6 +43,7 @@ const delivery = new SalihDevDeliveryStack(app, "SalihDevDelivery", {
   hostedZone: state.hostedZone,
   readerCountsTable: state.readerCountsTable,
   commentsTable: state.commentsTable,
+  talkLiveTable: state.talkLiveTable,
   terminationProtection: true,
 });
 delivery.addStackDependency(state);

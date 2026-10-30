@@ -1,21 +1,33 @@
 import { INITIAL_STATE, parseState, reduce } from "./state";
-import type { LiveCommand, LiveState, ReactionEvent, ReactionKind } from "./types";
+import type { CheckinNumber, LiveCommand, LiveState, Mood, ReactionEvent, ReactionKind } from "./types";
 import { REACTIONS } from "./types";
 
 /**
  * How the screen, presenter and audience pages talk to each other.
  *
- * Phase 1 ships only `LocalChannel`: every tab in one browser shares state
- * through localStorage and a BroadcastChannel, which is enough to rehearse the
- * whole talk on one laptop. Phase 2 adds a network channel (AppSync Events)
- * behind the same interface, so the pages do not change.
+ * - `LocalChannel` (this file): every tab in one browser shares state through
+ *   localStorage and a BroadcastChannel. It is what `npm run dev` uses, for
+ *   rehearsing on one laptop.
+ * - `NetworkChannel` (network-channel.ts): phones and the screen poll the
+ *   `/api/live` endpoint; the presenter's laptop moves the slides through the
+ *   local `npm run talk:present` server.
+ *
+ * `connectChannel` (connect.ts) picks one. The pages only see this interface.
  */
 export interface LiveChannel {
+  /** Whether this page may move the slides. False on phones. */
+  readonly canControl: boolean;
   state(): LiveState;
   send(command: LiveCommand): void;
   react(kind: ReactionKind): void;
+  /** This browser's answer to a check-in, if it sent one. */
+  myAnswer(checkin: CheckinNumber): Mood | undefined;
+  /** Rehearsal only: add made-up answers to a check-in. */
+  simulate(checkin: CheckinNumber, moods: readonly Mood[]): void;
   onState(listener: (state: LiveState) => void): () => void;
   onReaction(listener: (event: ReactionEvent) => void): () => void;
+  /** A problem the presenter should see (null when it clears). */
+  onProblem(listener: (message: string | null) => void): () => void;
 }
 
 const STORAGE_KEY = "talk-live:who-teaches-the-developers:v1";
@@ -32,6 +44,7 @@ function randomId(): string {
 }
 
 export class LocalChannel implements LiveChannel {
+  readonly canControl = true;
   private current: LiveState;
   private readonly bus: BroadcastChannel;
   private readonly stateListeners = new Set<(state: LiveState) => void>();
@@ -81,6 +94,21 @@ export class LocalChannel implements LiveChannel {
   onReaction(listener: (event: ReactionEvent) => void): () => void {
     this.reactionListeners.add(listener);
     return () => this.reactionListeners.delete(listener);
+  }
+
+  myAnswer(checkin: CheckinNumber): Mood | undefined {
+    return this.current.answers[checkin][clientId()];
+  }
+
+  simulate(checkin: CheckinNumber, moods: readonly Mood[]): void {
+    for (const mood of moods) {
+      this.send({ type: "answer", checkin, client: `sim-${randomId()}`, mood });
+    }
+  }
+
+  onProblem(): () => void {
+    // Nothing between tabs of one browser can fail in a way worth showing.
+    return () => undefined;
   }
 
   private load(): LiveState {

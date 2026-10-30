@@ -18,6 +18,7 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
       <p class="tlc-act" data-act></p>
       <h1 class="tlc-name" data-name></h1>
       <p class="tlc-live" data-live></p>
+      <p class="tlc-problem" data-problem role="status" hidden></p>
     </section>
 
     <section class="tlc-notes-wrap" aria-label="Speaker notes">
@@ -25,12 +26,14 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
       <p class="tlc-next" data-next></p>
     </section>
 
-    <div class="tlc-tools">
+    <p class="tlc-follow" data-follow hidden>Notes follow the laptop. Move the slides with the laptop's keyboard or a presentation clicker.</p>
+
+    <div class="tlc-tools" data-controls>
       <button class="tl-button" type="button" data-action="reactions" aria-pressed="true">Reactions on</button>
       <button class="tl-button tl-button-quiet" type="button" data-action="jump">Go to slide</button>
     </div>
 
-    <nav class="tlc-pad" aria-label="Slide controls">
+    <nav class="tlc-pad" aria-label="Slide controls" data-controls>
       <button class="tlc-back" type="button" data-action="previous" aria-label="Previous">Back</button>
       <button class="tlc-forward" type="button" data-action="next" aria-label="Next">Next</button>
     </nav>
@@ -38,7 +41,8 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
 </TalkLayout>
 
 <script>
-  import { LocalChannel } from "../../../lib/talk-live/channel";
+  import type { LiveChannel } from "../../../lib/talk-live/channel";
+  import { connectChannel } from "../../../lib/talk-live/connect";
   import { goNext, goPrevious, nextPosition } from "../../../lib/talk-live/navigation";
   import { SLIDES } from "../../../lib/talk-live/slides";
   import { stats } from "../../../lib/talk-live/state";
@@ -49,14 +53,30 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
   const act = q<HTMLElement>("[data-act]");
   const name = q<HTMLElement>("[data-name]");
   const live = q<HTMLElement>("[data-live]");
+  const problemLine = q<HTMLElement>("[data-problem]");
+  const follow = q<HTMLElement>("[data-follow]");
   const notes = q<HTMLUListElement>("[data-notes]");
   const next = q<HTMLElement>("[data-next]");
   const clock = q<HTMLButtonElement>("[data-clock]");
   const reactions = q<HTMLButtonElement>('[data-action="reactions"]');
 
-  if (where && act && name && live && notes && next && clock && reactions) {
-    const channel = new LocalChannel();
+  if (where && act && name && live && problemLine && follow && notes && next && clock && reactions) {
+    void connectChannel().then(start);
+  }
 
+  function start(channel: LiveChannel): void {
+    if (!(where && act && name && live && problemLine && follow && notes && next && clock && reactions)) return;
+    // On a phone the slides move from the laptop; the clicker shows the notes.
+    if (!channel.canControl) {
+      follow.hidden = false;
+      for (const control of document.querySelectorAll<HTMLElement>("[data-controls]")) control.hidden = true;
+    }
+    channel.onProblem((message) => {
+      problemLine.textContent = message ?? "";
+      problemLine.hidden = message === null;
+    });
+
+    let notesFor = "";
     const render = (state: LiveState): void => {
       const slide = SLIDES[state.slide - 1];
       if (!slide) return;
@@ -67,14 +87,19 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
       const open = state.openCheckin;
       live.textContent = open ? `Check-in ${open} open · ${stats(state.answers[open]).total} answers` : "";
       live.hidden = !open;
-      notes.replaceChildren(
-        ...slide.notes.map((note) => {
-          const li = document.createElement("li");
-          li.textContent = note;
-          return li;
-        }),
-      );
-      notes.scrollTop = 0;
+      // Answer counts update every second during a check-in; only a new slide
+      // replaces the notes and scrolls them back to the top.
+      if (notesFor !== String(slide.number)) {
+        notesFor = String(slide.number);
+        notes.replaceChildren(
+          ...slide.notes.map((note) => {
+            const li = document.createElement("li");
+            li.textContent = note;
+            return li;
+          }),
+        );
+        notes.scrollTop = 0;
+      }
       const to = nextPosition(state);
       const nextSlide = to ? SLIDES[to.slide - 1] : undefined;
       next.textContent = nextSlide

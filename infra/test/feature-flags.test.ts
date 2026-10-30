@@ -31,6 +31,7 @@ function deliveryTemplate(): Template {
     hostedZone: state.hostedZone,
     readerCountsTable: state.readerCountsTable,
     commentsTable: state.commentsTable,
+    talkLiveTable: state.talkLiveTable,
   });
   return Template.fromStack(delivery);
 }

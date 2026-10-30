@@ -20,7 +20,8 @@ const { slide } = Astro.props;
 </main>
 
 <script>
-  import { LocalChannel } from "../lib/talk-live/channel";
+  import type { LiveChannel } from "../lib/talk-live/channel";
+  import { connectChannel } from "../lib/talk-live/connect";
   import { bindNavigationKeys, fitStage } from "../lib/talk-live/navigation";
   import { renderScreen, floatReaction, updateLive, countClap } from "../lib/talk-live/render";
   import { SLIDES, TALK_BASE } from "../lib/talk-live/slides";
@@ -54,7 +55,7 @@ const { slide } = Astro.props;
       draw();
       void document.fonts.ready.then(draw);
     } else {
-      startLive(viewport, stage, slot, reactions);
+      void connectChannel().then((channel) => startLive(channel, viewport, stage, slot, reactions));
     }
   }
 
@@ -82,8 +83,13 @@ const { slide } = Astro.props;
     return Number.isInteger(n) && n >= 1 && n <= SLIDES.length ? n : null;
   }
 
-  function startLive(viewport: HTMLElement, stage: HTMLElement, slot: HTMLElement, reactions: HTMLElement): void {
-    const channel = new LocalChannel();
+  function startLive(
+    channel: LiveChannel,
+    viewport: HTMLElement,
+    stage: HTMLElement,
+    slot: HTMLElement,
+    reactions: HTMLElement,
+  ): void {
     let shown = "";
 
     // Keep the slide number in the address bar. replaceState, so the back
@@ -109,10 +115,10 @@ const { slide } = Astro.props;
       slot.replaceChildren(renderScreen(state));
     };
 
-    // Opening a slide's URL moves the session to that slide. Reloading the
-    // current slide's URL changes nothing.
+    // Opening a slide's URL moves the session to that slide, on a page that may
+    // move the slides. Reloading the current slide's URL changes nothing.
     const requested = slideFromPath();
-    if (requested !== null && requested !== channel.state().slide) {
+    if (channel.canControl && requested !== null && requested !== channel.state().slide) {
       channel.send({ type: "go", slide: requested, step: 0 });
     }
 

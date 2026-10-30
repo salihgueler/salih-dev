@@ -1,7 +1,8 @@
 import type { Slide } from "./types";
 
-/** The public base path of the talk, under salih.dev's Talks section. */
-export const TALK_BASE = "/talks/who-teaches-the-developers/";
+/** The talk's id in the live API, and its public base path under salih.dev's Talks section. */
+export const TALK_ID = "who-teaches-the-developers";
+export const TALK_BASE = `/talks/${TALK_ID}/`;
 export const JOIN_PATH = `${TALK_BASE}join/`;
 export const RESOURCES_PATH = `${JOIN_PATH}#resources`;
 

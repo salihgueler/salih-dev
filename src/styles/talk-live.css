@@ -577,6 +577,12 @@ html.tl :focus-visible {
   color: var(--tl-muted);
 }
 
+/* A failed slide move or a lost connection: the presenter must see it. */
+.tlp-status-problem {
+  font-weight: 600;
+  color: var(--tl-accent);
+}
+
 @media (max-width: 900px) {
   .tlp {
     grid-template-columns: 1fr;
@@ -677,6 +683,12 @@ html.tl h1 {
 .tlj-send:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.tlj-problem {
+  margin: 14px 0 0;
+  font-size: 15px;
+  color: var(--tl-accent);
 }
 
 .tlj-choices {
@@ -866,6 +878,22 @@ html.tl h1 {
   color: var(--tl-accent);
 }
 
+.tlc-problem {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tl-accent);
+}
+
+/* On a phone the clicker only follows: one quiet line where the pad was. */
+.tlc-follow {
+  margin: 0;
+  padding: 14px 0 calc(14px + env(safe-area-inset-bottom));
+  font-size: 15px;
+  color: var(--tl-muted);
+  border-top: 1px solid var(--tl-faint);
+}
+
 .tlc-notes-wrap {
   flex: 1;
   min-height: 0;
@@ -915,6 +943,12 @@ html.tl h1 {
 
 .tlc-tools .tl-button {
   flex: 1;
+}
+
+/* On a phone the clicker only follows, so the controls are hidden. */
+.tlc-tools[hidden],
+.tlc-pad[hidden] {
+  display: none;
 }
 
 .tlc-pad {

@@ -22,6 +22,7 @@ import { CHECKIN_QUESTION, RESOURCES, TAKEAWAY_TODAY, TALK_TITLE } from "../../.
       </fieldset>
       <div class="tlj-ends" aria-hidden="true"><span>scared</span><span>hopeful</span></div>
       <button class="tlj-send" type="button" data-send disabled>Send</button>
+      <p class="tlj-problem" data-problem role="status" hidden></p>
     </section>
 
     <section data-view="thanks" hidden>
@@ -89,7 +90,8 @@ import { CHECKIN_QUESTION, RESOURCES, TAKEAWAY_TODAY, TALK_TITLE } from "../../.
 </style>
 
 <script>
-  import { LocalChannel, clientId } from "../../../lib/talk-live/channel";
+  import { clientId, type LiveChannel } from "../../../lib/talk-live/channel";
+  import { connectChannel } from "../../../lib/talk-live/connect";
   import { drawFace, drawReaction } from "../../../lib/talk-live/drawings";
   import { SLIDES, TAKEAWAYS, TAKEAWAYS_FROM } from "../../../lib/talk-live/slides";
   import { MOODS, MOOD_LABELS, REACTIONS, REACTION_LABELS } from "../../../lib/talk-live/types";
@@ -116,10 +118,19 @@ import { CHECKIN_QUESTION, RESOURCES, TAKEAWAY_TODAY, TALK_TITLE } from "../../.
   const thanksLabel = document.querySelector<HTMLElement>("[data-thanks-label]");
   const reactBar = document.querySelector<HTMLElement>("[data-react]");
   const reactRow = document.querySelector<HTMLElement>("[data-react-row]");
+  const problemLine = document.querySelector<HTMLElement>("[data-problem]");
 
-  if (views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow) {
-    const channel = new LocalChannel();
+  if (views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow && problemLine) {
+    void connectChannel().then(start);
+  }
+
+  function start(channel: LiveChannel): void {
+    if (!(views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow && problemLine)) return;
     const me = clientId();
+    channel.onProblem((message) => {
+      problemLine.textContent = message ?? "";
+      problemLine.hidden = message === null;
+    });
     let picked: Mood | null = null;
     let editing = false;
 
@@ -176,7 +187,7 @@ import { CHECKIN_QUESTION, RESOURCES, TAKEAWAY_TODAY, TALK_TITLE } from "../../.
         if (applause) applause.hidden = SLIDES[state.slide - 1]?.steps[state.step]?.kind !== "applause";
         return;
       }
-      const mine = state.answers[open][me];
+      const mine = channel.myAnswer(open);
       checkinLabel.textContent = `Check-in ${open} of 4`;
       thanksLabel.textContent = `Check-in ${open} of 4`;
       if (mine !== undefined && !editing) {
