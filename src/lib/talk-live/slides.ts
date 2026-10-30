@@ -1,4 +1,5 @@
-import type { Slide } from "./types";
+import type { Lang, Screen, Slide } from "./types";
+import { TR_RESOURCE_TITLES, TR_SLIDES, TR_TAKEAWAYS, TR_TITLE, type SlideText } from "./slides-tr";
 
 /** The talk's id in the live API, and its public base path under salih.dev's Talks section. */
 export const TALK_ID = "who-teaches-the-developers";
@@ -575,6 +576,75 @@ export function stepCount(slide: number): number {
   return SLIDES[slide - 1]?.steps.length ?? 1;
 }
 
+/**
+ * The slides with another language's words laid over the English structure.
+ * Throws (and so stops the build) when a text is missing, or when a slide or
+ * step doesn't line up, so a half-translated talk can't ship.
+ */
+function localize(texts: readonly SlideText[], label: string): readonly Slide[] {
+  if (texts.length !== SLIDES.length) {
+    throw new Error(`talk-live ${label}: ${texts.length} slides, the English talk has ${SLIDES.length}`);
+  }
+  const need = (value: string | undefined, where: string): string => {
+    if (value === undefined || value.trim() === "") throw new Error(`talk-live ${label}: missing ${where}`);
+    return value;
+  };
+  return SLIDES.map((slide, i) => {
+    const t = texts[i];
+    if (!t) throw new Error(`talk-live ${label}: missing slide ${slide.number}`);
+    if (t.steps.length !== slide.steps.length) {
+      throw new Error(`talk-live ${label}: slide ${slide.number} has ${t.steps.length} steps, English has ${slide.steps.length}`);
+    }
+    if (t.notes.length === 0) throw new Error(`talk-live ${label}: slide ${slide.number} has no notes`);
+    const steps = slide.steps.map((screen, s): Screen => {
+      const st = t.steps[s] ?? {};
+      const where = (field: string): string => `slide ${slide.number} step ${s + 1} ${field}`;
+      switch (screen.kind) {
+        case "title":
+          return { ...screen, title: need(st.title, where("title")), byline: need(st.byline, where("byline")) };
+        case "drawing":
+          return {
+            ...screen,
+            ...(screen.caption !== undefined ? { caption: need(st.caption, where("caption")) } : {}),
+            ...(screen.photoSlot !== undefined ? { photoSlot: need(st.photoSlot, where("photo slot")) } : {}),
+            ...(screen.qr !== undefined ? { qr: { ...screen.qr, label: need(st.qrLabel, where("QR label")) } } : {}),
+          };
+        case "number":
+          return {
+            ...screen,
+            figure: need(st.figure, where("figure")),
+            line: need(st.line, where("line")),
+            source: need(st.source, where("source")),
+            ...(screen.ask !== undefined ? { ask: need(st.ask, where("ask")) } : {}),
+          };
+        case "statement":
+          return { ...screen, text: need(st.text, where("text")) };
+        case "checkin":
+        case "compare":
+        case "applause":
+          return screen;
+      }
+    });
+    return {
+      ...slide,
+      act: need(t.act, `slide ${slide.number} act`),
+      name: need(t.name, `slide ${slide.number} name`),
+      steps,
+      notes: t.notes,
+    };
+  });
+}
+
+const SLIDES_BY_LANG: Readonly<Record<Lang, readonly Slide[]>> = {
+  en: SLIDES,
+  tr: localize(TR_SLIDES, "Turkish"),
+};
+
+/** The talk's slides, with text and notes, in a language. Same structure in every language. */
+export function slidesFor(lang: Lang): readonly Slide[] {
+  return SLIDES_BY_LANG[lang];
+}
+
 /** The position from which phones show the takeaway cards (after check-in 4). */
 export const TAKEAWAYS_FROM = { slide: 31, step: 1 } as const;
 
@@ -630,6 +700,21 @@ export const TAKEAWAYS: readonly Takeaway[] = [
 ];
 
 export const TAKEAWAY_TODAY = "Today: talk to someone you don't know in the hallway.";
+
+/** The takeaway cards in a language. Throws at build time if a card is missing. */
+export function takeawaysFor(lang: Lang): readonly Takeaway[] {
+  if (lang === "en") return TAKEAWAYS;
+  return TAKEAWAYS.map((card) => {
+    const t = TR_TAKEAWAYS[card.id];
+    if (!t || t.steps.length === 0) throw new Error(`talk-live Turkish: missing takeaway card ${card.id}`);
+    return { id: card.id, label: t.label, steps: t.steps };
+  });
+}
+
+/** The talk title in a language. */
+export function talkTitle(lang: Lang): string {
+  return lang === "tr" ? TR_TITLE : TALK_TITLE;
+}
 
 export type Resource = Readonly<{ label: string; href: string }>;
 export type ResourceGroup = Readonly<{ title: string; items: readonly Resource[] }>;
@@ -688,3 +773,15 @@ export const RESOURCES: readonly ResourceGroup[] = [
     })),
   },
 ];
+
+if (TR_RESOURCE_TITLES.length !== RESOURCES.length) {
+  throw new Error(`talk-live Turkish: ${TR_RESOURCE_TITLES.length} resource titles, there are ${RESOURCES.length} groups`);
+}
+// Building the Turkish cards once here stops the build if one is missing.
+takeawaysFor("tr");
+
+/** The resource groups in a language. The links keep their original titles. */
+export function resourcesFor(lang: Lang): readonly ResourceGroup[] {
+  if (lang === "en") return RESOURCES;
+  return RESOURCES.map((group, i) => ({ ...group, title: TR_RESOURCE_TITLES[i] ?? group.title }));
+}

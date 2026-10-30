@@ -47,7 +47,7 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
   import type { LiveChannel } from "../../../lib/talk-live/channel";
   import { connectChannel } from "../../../lib/talk-live/connect";
   import { goNext, goPrevious, nextPosition } from "../../../lib/talk-live/navigation";
-  import { SLIDES } from "../../../lib/talk-live/slides";
+  import { SLIDES, slidesFor } from "../../../lib/talk-live/slides";
   import { stats } from "../../../lib/talk-live/state";
   import type { LiveState } from "../../../lib/talk-live/types";
 
@@ -83,7 +83,8 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
 
     let notesFor = "";
     const render = (state: LiveState): void => {
-      const slide = SLIDES[state.slide - 1];
+      const slides = slidesFor(state.lang);
+      const slide = slides[state.slide - 1];
       if (!slide) return;
       const steps = slide.steps.length > 1 ? ` · ${state.step + 1}/${slide.steps.length}` : "";
       where.textContent = `${slide.number} / ${SLIDES.length}${steps}`;
@@ -94,8 +95,8 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
       live.hidden = !open;
       // Answer counts update every second during a check-in; only a new slide
       // replaces the notes and scrolls them back to the top.
-      if (notesFor !== String(slide.number)) {
-        notesFor = String(slide.number);
+      if (notesFor !== `${state.lang}:${slide.number}`) {
+        notesFor = `${state.lang}:${slide.number}`;
         notes.replaceChildren(
           ...slide.notes.map((note) => {
             const li = document.createElement("li");
@@ -106,7 +107,7 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
         notes.scrollTop = 0;
       }
       const to = nextPosition(state);
-      const nextSlide = to ? SLIDES[to.slide - 1] : undefined;
+      const nextSlide = to ? slides[to.slide - 1] : undefined;
       next.textContent = nextSlide
         ? `Next: ${nextSlide.name}${to && to.slide === state.slide ? " (next step)" : ""}`
         : "Last slide";

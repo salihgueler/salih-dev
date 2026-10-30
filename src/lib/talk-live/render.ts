@@ -1,6 +1,7 @@
 import { SITE_ORIGIN } from "../../config/site-origin";
 import { drawDrawing, drawFace, drawQr, drawReaction, ACCENT, FAINT, INK } from "./drawings";
-import { CHECKIN_QUESTION, JOIN_PATH, SLIDES } from "./slides";
+import { answersText, ui } from "./i18n";
+import { JOIN_PATH, SLIDES, slidesFor } from "./slides";
 import { stats } from "./state";
 import type { CheckinAnswers, LiveState, ReactionKind, Screen } from "./types";
 import { MOODS } from "./types";
@@ -129,6 +130,7 @@ function faceRow(): HTMLElement {
 }
 
 function checkinScreen(state: LiveState, n: 1 | 2 | 3 | 4, slideNumber: number): HTMLElement {
+  const lang = state.lang;
   // Check-in 1 is where the room joins, so its QR code leads the slide.
   const root = el("div", `tl-screen tl-checkin${n === 1 ? " tl-checkin-first" : ""}`);
   const plot = svg("tl-dots");
@@ -139,15 +141,16 @@ function checkinScreen(state: LiveState, n: 1 | 2 | 3 | 4, slideNumber: number):
   root.append(
     plot,
     faceRow(),
-    qrBlock(joinUrl(), "Scan to join"),
+    qrBlock(joinUrl(), ui(lang, "scanToJoin")),
     count,
-    caption(CHECKIN_QUESTION, `Check-in ${n} of 4 · ${meta(slideNumber)}`),
+    caption(ui(lang, "checkinQuestion"), `${ui(lang, "checkinOf", { n })} · ${meta(slideNumber)}`),
   );
   updateLive(root, state);
   return root;
 }
 
 function compareScreen(state: LiveState, slideNumber: number): HTMLElement {
+  const lang = state.lang;
   const root = el("div", "tl-screen tl-compare");
   const first = stats(state.answers[1]);
   const last = stats(state.answers[4]);
@@ -156,36 +159,35 @@ function compareScreen(state: LiveState, slideNumber: number): HTMLElement {
   const line = el(
     "p",
     "tl-figure-line",
-    delta >= 0
-      ? "points more of the room feels calm or hopeful than at the start"
-      : "points fewer of the room feels calm or hopeful than at the start",
+    delta >= 0 ? ui(lang, "compareUp") : ui(lang, "compareDown"),
   );
   const pair = el("div", "tl-compare-pair");
   for (const [label, answers] of [
-    ["Check-in 1", state.answers[1]],
-    ["Check-in 4", state.answers[4]],
+    [ui(lang, "compareLabel", { n: 1 }), state.answers[1]],
+    [ui(lang, "compareLabel", { n: 4 }), state.answers[4]],
   ] as const) {
     const side = el("div", "tl-compare-side");
     const plot = svg("tl-dots tl-dots-small");
     drawDots(plot, answers, null);
-    side.append(el("p", "tl-compare-label", `${label} · ${stats(answers).total} answers`), plot);
+    side.append(el("p", "tl-compare-label", `${label} · ${answersText(lang, stats(answers).total)}`), plot);
     pair.appendChild(side);
   }
-  root.append(figure, line, pair, caption("Where we started, where we are", meta(slideNumber)));
+  root.append(figure, line, pair, caption(ui(lang, "compareCaption"), meta(slideNumber)));
   return root;
 }
 
 export function renderScreen(state: LiveState): HTMLElement {
-  const slide = SLIDES[state.slide - 1];
+  const slide = slidesFor(state.lang)[state.slide - 1];
   const screen: Screen | undefined = slide?.steps[state.step];
   if (!slide || !screen) return el("div", "tl-screen");
+  const lang = state.lang;
   const m = meta(slide.number);
 
   switch (screen.kind) {
     case "title": {
       const root = el("div", "tl-screen tl-title");
       const art = svg("tl-art tl-art-title");
-      drawDrawing(art, screen.drawing);
+      drawDrawing(art, screen.drawing, 5, lang);
       const text = el("div", "tl-title-text");
       text.append(el("h1", "tl-title-heading", screen.title), el("p", "tl-title-byline", screen.byline));
       root.append(text, art);
@@ -194,7 +196,7 @@ export function renderScreen(state: LiveState): HTMLElement {
     case "drawing": {
       const root = el("div", "tl-screen tl-drawing");
       const art = svg("tl-art");
-      drawDrawing(art, screen.drawing, screen.reveal);
+      drawDrawing(art, screen.drawing, screen.reveal, lang);
       root.appendChild(art);
       if (screen.photoSlot) root.appendChild(el("div", "tl-photo-slot", screen.photoSlot));
       if (screen.qr) {
@@ -230,7 +232,7 @@ export function renderScreen(state: LiveState): HTMLElement {
       root.appendChild(text);
       if (screen.drawing) {
         const art = svg("tl-art tl-art-side");
-        drawDrawing(art, screen.drawing);
+        drawDrawing(art, screen.drawing, 5, lang);
         root.appendChild(art);
       }
       root.appendChild(el("p", "tl-corner", m));
@@ -247,13 +249,14 @@ export function renderScreen(state: LiveState): HTMLElement {
       return compareScreen(state, slide.number);
     case "applause": {
       const root = el("div", "tl-screen tl-applause");
+      root.dataset.lang = lang;
       const art = svg("tl-art tl-art-clap");
       drawReaction(art, "clap");
       const count = el("p", "tl-clap-count", "");
       count.dataset.live = "claps";
       root.append(
         art,
-        el("p", "tl-statement-text tl-applause-text", "The work still matters. Thank you."),
+        el("p", "tl-statement-text tl-applause-text", ui(lang, "applause")),
         count,
         el("p", "tl-corner", m),
       );
@@ -268,7 +271,8 @@ export function countClap(root: HTMLElement): void {
   if (!count) return;
   const next = Number(count.dataset.count ?? "0") + 1;
   count.dataset.count = String(next);
-  count.textContent = `${next} ${next === 1 ? "clap" : "claps"}`;
+  const lang = root.dataset.lang === "tr" ? "tr" : "en";
+  count.textContent = next === 1 ? ui(lang, "clapsOne") : ui(lang, "clapsMany", { n: next });
 }
 
 /** Refresh only the live parts (dots, counts) without redrawing the slide. */
@@ -281,7 +285,7 @@ export function updateLive(root: HTMLElement, state: LiveState): void {
   const count = root.querySelector<HTMLElement>('[data-live="count"]');
   if (count) {
     const total = stats(state.answers[n]).total;
-    count.textContent = `${total} ${total === 1 ? "answer" : "answers"}${n > 1 ? " · hollow dots are check-in 1" : ""}`;
+    count.textContent = `${answersText(state.lang, total)}${n > 1 ? ` · ${ui(state.lang, "hollowDots")}` : ""}`;
   }
 }
 

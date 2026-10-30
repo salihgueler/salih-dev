@@ -583,6 +583,23 @@ html.tl :focus-visible {
   color: var(--tl-accent);
 }
 
+.tlp-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--tl-muted);
+}
+
+.tlp-lang select {
+  font: inherit;
+  color: var(--tl-ink);
+  background: var(--tl-bg);
+  border: 2px solid var(--tl-ink);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+
 @media (max-width: 900px) {
   .tlp {
     grid-template-columns: 1fr;
@@ -597,6 +614,25 @@ html.tl :focus-visible {
   margin: 0 auto;
   padding: 32px 22px 140px;
   box-sizing: border-box;
+}
+
+/* Switch this phone between the talk's language and the other one. */
+.tlj-lang {
+  display: block;
+  margin: -12px 0 18px auto;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tl-ink);
+  background: var(--tl-bg);
+  border: 2px solid var(--tl-ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tlj-lang[hidden] {
+  display: none;
 }
 
 .tlj-kicker {

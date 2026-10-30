@@ -39,6 +39,12 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
       <button class="tl-button" type="button" data-action="next">Next</button>
       <button class="tl-button" type="button" data-action="reactions" aria-pressed="true">Reactions on</button>
       <button class="tl-button" type="button" data-action="start-clock">Start clock</button>
+      <label class="tlp-lang">Talk language
+        <select data-lang>
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+        </select>
+      </label>
       <a class="tl-button" href={TALK_BASE} target="_blank" rel="noopener">Open screen</a>
       <a class="tl-button" href={`${TALK_BASE}join/`} target="_blank" rel="noopener">Open phone view</a>
       <a class="tl-button" href={`${TALK_BASE}clicker/`} target="_blank" rel="noopener">Open clicker</a>
@@ -56,9 +62,9 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
   import { connectChannel } from "../../../lib/talk-live/connect";
   import { bindNavigationKeys, fitStage, goNext, goPrevious, nextPosition } from "../../../lib/talk-live/navigation";
   import { renderScreen, updateLive } from "../../../lib/talk-live/render";
-  import { SLIDES } from "../../../lib/talk-live/slides";
+  import { SLIDES, slidesFor } from "../../../lib/talk-live/slides";
   import { stats } from "../../../lib/talk-live/state";
-  import type { CheckinNumber, LiveState, Mood } from "../../../lib/talk-live/types";
+  import { isLang, type CheckinNumber, type LiveState, type Mood } from "../../../lib/talk-live/types";
 
   const q = <T extends Element>(selector: string): T | null => document.querySelector<T>(selector);
 
@@ -72,15 +78,22 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
   const status = q<HTMLElement>("[data-status]");
   const clock = q<HTMLElement>("[data-clock]");
   const reactionsButton = q<HTMLButtonElement>('[data-action="reactions"]');
+  const language = q<HTMLSelectElement>("[data-lang]");
 
-  if (currentFrame && currentStage && nextFrame && nextStage && where && name && notes && status && clock && reactionsButton) {
+  if (currentFrame && currentStage && nextFrame && nextStage && where && name && notes && status && clock && reactionsButton && language) {
     fitStage(currentFrame, currentStage);
     fitStage(nextFrame, nextStage);
     void connectChannel("viewer").then((channel) => start(channel));
   }
 
   function start(channel: LiveChannel): void {
-    if (!(currentStage && nextStage && where && name && notes && status && clock && reactionsButton)) return;
+    if (!(currentStage && nextStage && where && name && notes && status && clock && reactionsButton && language)) return;
+
+    // The talk language: the screen, the phones and these notes switch to it.
+    language.disabled = !channel.canControl;
+    language.addEventListener("change", () => {
+      if (isLang(language.value)) channel.send({ type: "language", lang: language.value });
+    });
 
     // Signed out on salih.dev: follow only, and offer the presenter sign-in.
     if (!channel.canControl) {
@@ -101,7 +114,7 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
     const render = (state: LiveState): void => {
       // Answers stream in during a check-in: on the same step only the dots
       // and counts change, so redraw those instead of both stages.
-      const key = `${state.slide}:${state.step}`;
+      const key = `${state.lang}:${state.slide}:${state.step}`;
       const current = currentStage.firstElementChild;
       if (key === shown && current instanceof HTMLElement) {
         updateLive(current, state);
@@ -110,7 +123,7 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
         currentStage.replaceChildren(renderScreen(state));
         const to = nextPosition(state);
         nextStage.replaceChildren(to ? renderScreen({ ...state, ...to }) : document.createElement("div"));
-        const slide = SLIDES[state.slide - 1];
+        const slide = slidesFor(state.lang)[state.slide - 1];
         if (slide) {
           notes.replaceChildren(
             ...slide.notes.map((note) => {
@@ -122,8 +135,9 @@ import { TALK_BASE, TALK_TITLE } from "../../../lib/talk-live/slides";
         }
       }
 
-      const slide = SLIDES[state.slide - 1];
+      const slide = slidesFor(state.lang)[state.slide - 1];
       if (!slide) return;
+      language.value = state.lang;
       where.textContent = `Slide ${slide.number} of ${SLIDES.length} · step ${state.step + 1} of ${slide.steps.length} · ${slide.act}`;
       name.textContent = slide.name;
       reactionsButton.setAttribute("aria-pressed", String(state.reactionsOn));

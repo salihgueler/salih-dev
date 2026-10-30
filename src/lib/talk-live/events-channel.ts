@@ -5,13 +5,14 @@ import { EventsSocket, type EventsConfig } from "./events-socket";
 import { INITIAL_STATE, parseState, reduce } from "./state";
 import type {
   CheckinNumber,
+  Lang,
   LiveCommand,
   LiveState,
   Mood,
   ReactionEvent,
   ReactionKind,
 } from "./types";
-import { CHECKINS, MOODS, REACTIONS } from "./types";
+import { CHECKINS, MOODS, REACTIONS, isLang } from "./types";
 
 /**
  * The live channel for a real room, over the talk's AppSync Event API.
@@ -40,6 +41,8 @@ export type Role = "phone" | "viewer";
 export type Position = Readonly<{
   session: string;
   seq: number;
+  /** The talk language. Older positions have none: English. */
+  lang: Lang;
   slide: number;
   step: number;
   reactionsOn: boolean;
@@ -86,6 +89,7 @@ export function parsePosition(value: unknown): Position | null {
   return {
     session: v.session,
     seq: v.seq,
+    lang: isLang(v.lang) ? v.lang : "en",
     slide: v.slide,
     step: v.step,
     reactionsOn: v.reactionsOn,
@@ -175,15 +179,20 @@ export class EventsChannel implements LiveChannel {
         void this.answer(command.checkin, command.mood);
         return;
       case "reset":
-        if (this.canControl) this.move({ session: newSession(), slide: 1, step: 0, reactionsOn: true, openCheckin: null });
+        // A new session keeps the talk language.
+        if (this.canControl) {
+          this.move({ session: newSession(), lang: this.position?.lang ?? "en", slide: 1, step: 0, reactionsOn: true, openCheckin: null });
+        }
         return;
       case "go":
       case "reactions":
+      case "language":
       case "open-checkin": {
         if (!this.canControl || !this.position) return;
         const next = reduce(this.current, command);
         this.move({
           session: this.position.session,
+          lang: next.lang,
           slide: next.slide,
           step: next.step,
           reactionsOn: next.reactionsOn,
@@ -359,7 +368,7 @@ export class EventsChannel implements LiveChannel {
       this.applyPosition(position);
     } else if (!this.position && this.canControl && reply !== null && reply.state === null) {
       // Nothing stored yet: start the first session.
-      this.move({ session: newSession(), slide: 1, step: 0, reactionsOn: true, openCheckin: null });
+      this.move({ session: newSession(), lang: "en", slide: 1, step: 0, reactionsOn: true, openCheckin: null });
     }
   }
 
@@ -457,6 +466,7 @@ export class EventsChannel implements LiveChannel {
         ? INITIAL_STATE
         : (parseState({
             version: 1,
+            lang: p.lang,
             slide: p.slide,
             step: p.step,
             reactionsOn: p.reactionsOn && !quiet,

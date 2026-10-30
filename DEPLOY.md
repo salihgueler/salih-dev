@@ -1009,6 +1009,12 @@ aws cognito-idp admin-create-user --profile personal \
 2. On your phone, open `/talks/who-teaches-the-developers/clicker/` and sign in.
    Back and Next appear, with your notes.
 3. Press **Reset rehearsal** before the talk starts.
+4. Pick the talk language under **Talk language** in the presenter view
+   (English or Türkçe). The screen, the clicker's notes and every phone switch
+   to it, and Reset keeps it. Phones show a **Read in English** / **Türkçe oku**
+   button when the talk isn't in English, so each person can read in the other
+   language. The Turkish text lives in `src/lib/talk-live/slides-tr.ts` and
+   `src/lib/talk-live/i18n.ts`; the build stops if a Turkish line is missing.
 
 A sign-in lasts 30 days on each device. Any signed-in page repeats the
 position every few seconds, so a phone that joins late catches up; with several

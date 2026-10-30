@@ -5,11 +5,12 @@ import type {
   LiveState,
   Mood,
 } from "./types";
-import { CHECKINS, MOODS } from "./types";
+import { CHECKINS, MOODS, isLang } from "./types";
 import { SLIDES, stepCount } from "./slides";
 
 export const INITIAL_STATE: LiveState = {
   version: 1,
+  lang: "en",
   slide: 1,
   step: 0,
   reactionsOn: true,
@@ -53,6 +54,8 @@ export function reduce(state: LiveState, command: LiveCommand): LiveState {
     }
     case "reactions":
       return { ...state, reactionsOn: command.on };
+    case "language":
+      return { ...state, lang: command.lang };
     case "open-checkin":
       return { ...state, openCheckin: command.checkin };
     case "answer": {
@@ -75,7 +78,8 @@ export function reduce(state: LiveState, command: LiveCommand): LiveState {
       };
     }
     case "reset":
-      return INITIAL_STATE;
+      // A new session keeps the talk's language.
+      return { ...INITIAL_STATE, lang: state.lang };
   }
 }
 
@@ -102,6 +106,8 @@ export function parseState(value: unknown): LiveState | null {
   }
   return {
     version: 1,
+    // Positions from before the Turkish version have no language: English.
+    lang: isLang(v.lang) ? v.lang : "en",
     ...clampPosition(v.slide, v.step),
     reactionsOn: v.reactionsOn,
     openCheckin: (open as CheckinNumber | null) ?? null,

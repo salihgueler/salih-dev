@@ -3,7 +3,8 @@ import type { Options } from "roughjs/bin/core";
 import type { RoughSVG } from "roughjs/bin/svg";
 import qrcode from "qrcode-generator";
 
-import type { DrawingId, Mood, ReactionKind } from "./types";
+import { word, type WordKey } from "./i18n";
+import type { DrawingId, Lang, Mood, ReactionKind } from "./types";
 import { NOISE_HEADLINES, QUIET_HEADLINES } from "./slides";
 import type { Headline } from "./slides";
 
@@ -20,6 +21,10 @@ export const MUTED = "#8a8a82";
 export const FAINT = "#d6d6cf";
 const FONT = "'IBM Plex Mono', ui-monospace, monospace";
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+/** The language of the words inside the drawing being drawn (set by drawDrawing). */
+let lang: Lang = "en";
+const w = (key: WordKey): string => word(lang, key);
 
 type Point = [number, number];
 
@@ -271,7 +276,7 @@ function helloTokyo(svg: SVGSVGElement): void {
   k.rect(40, 50, 560, 420);
   k.line(40, 100, 600, 100);
   [70, 95, 120].forEach((x) => k.circle(x, 75, 14, { strokeWidth: 2 }));
-  k.text(70, 150, "// translate to Japanese", 24, { anchor: "start", fill: MUTED });
+  k.text(70, 150, w("translateComment"), 24, { anchor: "start", fill: MUTED });
   k.text(70, 220, 'print("Hello World")', 28, { anchor: "start" });
   k.arrow(160, 260, 160, 320);
   k.text(70, 370, 'print("こんにちは世界")', 30, { anchor: "start", fill: ACCENT, weight: 600 });
@@ -369,7 +374,7 @@ function postings(svg: SVGSVGElement): void {
   ];
   k.curve(points, { strokeWidth: 3.2 });
   k.circle(xAt(2022.3), 90, 22, { stroke: ACCENT, fill: ACCENT, fillStyle: "solid" });
-  k.text(xAt(2022.3) - 30, 52, "2022 peak", 22, { anchor: "end", fill: MUTED });
+  k.text(xAt(2022.3) - 30, 52, w("peak"), 22, { anchor: "end", fill: MUTED });
   // ChatGPT flag, after the fall began
   const fx = xAt(2022.9);
   k.line(fx, base, fx, 120, { stroke: ACCENT, strokeWidth: 2.4 });
@@ -390,8 +395,8 @@ function copyPaste(svg: SVGSVGElement): void {
   const k = new Sketch(svg, 800);
   k.text(20, 30, "2014  Stack Overflow", 22, { anchor: "start", fill: MUTED });
   const row1: readonly [string, number][] = [
-    ["Question", 20],
-    ["Accepted\nanswer", 220],
+    [w("question"), 20],
+    [w("acceptedAnswer"), 220],
     ["Ctrl+C\nCtrl+V", 420],
   ];
   row1.forEach(([label, x], i) => {
@@ -399,11 +404,11 @@ function copyPaste(svg: SVGSVGElement): void {
     k.text(x + 80, 105, label, 20);
     if (i < row1.length - 1) k.arrow(x + 166, 105, x + 194, 105);
   });
-  k.text(20, 240, "2026  Coding agent", 22, { anchor: "start", fill: MUTED });
+  k.text(20, 240, w("codingAgent"), 22, { anchor: "start", fill: MUTED });
   const row2: readonly [string, number, number][] = [
-    ["Prompt", 20, 170],
-    ["Whole\nfeature", 230, 230],
-    ["Accept\nall", 500, 170],
+    [w("prompt"), 20, 170],
+    [w("wholeFeature"), 230, 230],
+    [w("acceptAll"), 500, 170],
   ];
   row2.forEach(([label, x, w], i) => {
     k.rect(x, 270, w, 150);
@@ -412,7 +417,7 @@ function copyPaste(svg: SVGSVGElement): void {
     if (nextX !== undefined) k.arrow(x + w + 6, 345, nextX - 6, 345);
   });
   k.rect(760, 160, 220, 170, { stroke: ACCENT, strokeWidth: 2.8, ...hatch(ACCENT, 12), fillWeight: 0.8 });
-  k.text(870, 245, "Same risk:\nshipping code\nnobody\nunderstood", 20, { weight: 600 });
+  k.text(870, 245, w("sameRisk"), 20, { weight: 600 });
   k.arrow(586, 105, 752, 195);
   k.arrow(676, 345, 752, 290);
 }
@@ -490,7 +495,7 @@ function doubt(svg: SVGSVGElement): void {
   k.rect(520, 175, 420, 230, { strokeWidth: 2 });
   for (let r = 0; r < 6; r++) k.squiggle(545, 205 + r * 32, 360 - (r % 3) * 50, INK);
   k.rect(420, 425, 520, 44, { strokeWidth: 2 });
-  k.text(930, 448, "3s", 22, { anchor: "end", fill: MUTED, weight: 600 });
+  k.text(930, 448, w("seconds"), 22, { anchor: "end", fill: MUTED, weight: 600 });
 }
 
 function openLock(svg: SVGSVGElement): void {
@@ -504,8 +509,8 @@ function openLock(svg: SVGSVGElement): void {
   // the pasted snippet, stuck on at an angle
   const snippet = k.group({ transform: "rotate(-6 300 330)" });
   snippet.rect(170, 260, 300, 150, { fill: "#ffffff", fillStyle: "solid" });
-  snippet.text(190, 290, "copied from", 18, { anchor: "start", fill: MUTED });
-  snippet.text(190, 314, "Stack Overflow", 18, { anchor: "start", fill: MUTED });
+  snippet.text(190, 290, w("copiedLine1"), 18, { anchor: "start", fill: MUTED });
+  snippet.text(190, 314, w("copiedLine2"), 18, { anchor: "start", fill: MUTED });
   snippet.squiggle(190, 350, 240, INK);
   snippet.squiggle(190, 380, 180, INK);
   // an open padlock
@@ -547,12 +552,12 @@ function spec(svg: SVGSVGElement): void {
   k.line(700, 20, 700, 60);
   k.line(700, 60, 740, 60);
   k.text(300, 70, "# spec.md", 28, { anchor: "start", weight: 700 });
-  k.text(300, 135, "- You MUST use Astro.", 22, { anchor: "start" });
+  k.text(300, 135, w("specRule"), 22, { anchor: "start" });
   k.squiggle(300, 175, 360);
-  k.text(300, 230, "# Goals", 24, { anchor: "start", weight: 600 });
+  k.text(300, 230, w("specGoals"), 24, { anchor: "start", weight: 600 });
   k.squiggle(300, 270, 380);
   k.squiggle(300, 300, 300);
-  k.text(300, 360, "# Non-goals", 24, { anchor: "start", weight: 700, fill: ACCENT });
+  k.text(300, 360, w("specNonGoals"), 24, { anchor: "start", weight: 700, fill: ACCENT });
   k.line(300, 382, 470, 384, { stroke: ACCENT });
   k.squiggle(300, 420, 340);
   k.squiggle(300, 450, 240);
@@ -569,19 +574,19 @@ function loop(svg: SVGSVGElement): void {
     [170, 300],
     [10, 300],
   ]);
-  k.text(90, 225, "Spec\nor PRD", 22, { weight: 600 });
+  k.text(90, 225, w("specOrPrd"), 22, { weight: 600 });
   k.arrow(178, 225, 220, 225);
   k.rect(226, 180, 150, 90);
-  k.text(301, 225, "Agent\nplans", 22);
+  k.text(301, 225, w("agentPlans"), 22);
   k.arrow(382, 225, 420, 225);
   k.person(470, 140, 0.9, ACCENT);
-  k.text(470, 320, "I approve", 20, { fill: ACCENT, weight: 600 });
+  k.text(470, 320, w("approve"), 20, { fill: ACCENT, weight: 600 });
   k.arrow(520, 225, 568, 225);
   k.rect(574, 180, 150, 90);
-  k.text(649, 225, "Agent\nbuilds", 22);
+  k.text(649, 225, w("agentBuilds"), 22);
   k.arrow(730, 225, 772, 225);
   k.person(830, 140, 0.9, ACCENT);
-  k.text(830, 320, "I check", 20, { fill: ACCENT, weight: 600 });
+  k.text(830, 320, w("check"), 20, { fill: ACCENT, weight: 600 });
   k.curve(
     [
       [830, 130],
@@ -592,10 +597,10 @@ function loop(svg: SVGSVGElement): void {
     { strokeLineDash: [10, 10], stroke: MUTED, strokeWidth: 2.2 },
   );
   k.arrow(118, 120, 98, 146, { stroke: MUTED });
-  k.text(470, 30, "update the spec", 20, { fill: MUTED });
+  k.text(470, 30, w("updateSpec"), 20, { fill: MUTED });
 }
 
-const RUNGS = ["Prompt", "Spec", "PRD", "Grill me", "Steering + skills"] as const;
+const RUNGS: readonly WordKey[] = ["rungPrompt", "rungSpec", "rungPrd", "rungGrill", "rungSteering"];
 
 function ladder(svg: SVGSVGElement, reveal: number, climber: boolean): void {
   clear(svg, 1000, 520);
@@ -615,7 +620,7 @@ function ladder(svg: SVGSVGElement, reveal: number, climber: boolean): void {
     }
     const current = !climber && i === reveal - 1;
     k.line(left - 4, y, right + 4, y, { strokeWidth: current ? 4 : 3, stroke: current ? ACCENT : INK });
-    k.text(right + 50, y, label, current ? 34 : 28, {
+    k.text(right + 50, y, w(label), current ? 34 : 28, {
       anchor: "start",
       weight: current ? 700 : 500,
       fill: current ? ACCENT : climber ? MUTED : INK,
@@ -627,7 +632,7 @@ function ladder(svg: SVGSVGElement, reveal: number, climber: boolean): void {
 function formats(svg: SVGSVGElement): void {
   clear(svg, 1000, 520);
   const k = new Sketch(svg, 1300);
-  const labels = ["Workshops", "Talks", "Videos", "Blogs"];
+  const labels = [w("workshops"), w("talks"), w("videos"), w("blogs")];
   const cx = [130, 380, 630, 880];
   // workbench
   k.line(40, 300, 220, 300, { strokeWidth: 3 });
@@ -699,7 +704,8 @@ function slop(svg: SVGSVGElement): void {
   k.path("M 880 382 L 900 402 L 940 352", { stroke: ACCENT, strokeWidth: 5 });
 }
 
-export function drawDrawing(svg: SVGSVGElement, id: DrawingId, reveal = 5): void {
+export function drawDrawing(svg: SVGSVGElement, id: DrawingId, reveal = 5, drawLang: Lang = "en"): void {
+  lang = drawLang;
   switch (id) {
     case "night":
       return night(svg, false);

@@ -24,9 +24,9 @@ const { slide } = Astro.props;
   import { connectChannel } from "../lib/talk-live/connect";
   import { bindNavigationKeys, fitStage } from "../lib/talk-live/navigation";
   import { renderScreen, floatReaction, updateLive, countClap } from "../lib/talk-live/render";
-  import { SLIDES, TALK_BASE } from "../lib/talk-live/slides";
+  import { SLIDES, TALK_BASE, slidesFor, talkTitle } from "../lib/talk-live/slides";
   import { INITIAL_STATE } from "../lib/talk-live/state";
-  import type { LiveState, Mood } from "../lib/talk-live/types";
+  import { isLang, type LiveState, type Mood } from "../lib/talk-live/types";
 
   const viewport = document.querySelector<HTMLElement>("[data-screen]");
   const stage = document.querySelector<HTMLElement>("[data-stage]");
@@ -42,8 +42,10 @@ const { slide } = Astro.props;
       viewport.classList.add("tl-preview");
       fitStage(viewport, stage);
       const draw = (): void => {
+        const previewLang = new URLSearchParams(window.location.search).get("lang");
         const state = {
           ...INITIAL_STATE,
+          lang: isLang(previewLang) ? previewLang : INITIAL_STATE.lang,
           slide: Number(previewMatch[1]),
           step: Number(previewMatch[2] ?? "0"),
           answers: new URLSearchParams(window.location.search).has("sample")
@@ -99,13 +101,14 @@ const { slide } = Astro.props;
       if (window.location.pathname !== path) {
         window.history.replaceState(null, "", path + window.location.search);
       }
-      const slide = SLIDES[state.slide - 1];
-      document.title = slide ? `${slide.number}. ${slide.name} | Who teaches the developers?` : document.title;
+      const slide = slidesFor(state.lang)[state.slide - 1];
+      document.title = slide ? `${slide.number}. ${slide.name} | ${talkTitle(state.lang)}` : document.title;
+      document.documentElement.lang = state.lang;
     };
 
     const show = (state: LiveState): void => {
       syncPath(state);
-      const key = `${state.slide}:${state.step}`;
+      const key = `${state.lang}:${state.slide}:${state.step}`;
       const current = slot.firstElementChild;
       if (key === shown && current instanceof HTMLElement) {
         updateLive(current, state);

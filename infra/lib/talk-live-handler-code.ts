@@ -30,6 +30,7 @@ const SHARED = `
 const TALKS = ${JSON.stringify(TALK_LIVE_TALK_IDS)};
 const HEX = '0123456789abcdef';
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const LANGS = ['en', 'tr'];
 
 function onlyChars(value, chars, min, max) {
   if (typeof value !== 'string' || value.length < min || value.length > max) return false;
@@ -57,11 +58,14 @@ function validPosition(p) {
     && isInt(p.slide, 1, 99)
     && isInt(p.step, 0, 19)
     && typeof p.reactionsOn === 'boolean'
-    && (p.openCheckin === null || isInt(p.openCheckin, 1, 4));
+    && (p.openCheckin === null || isInt(p.openCheckin, 1, 4))
+    && (p.lang === undefined || p.lang === null || LANGS.indexOf(p.lang) !== -1);
 }
 
 function cleanPosition(p) {
-  return { session: p.session, seq: p.seq, slide: p.slide, step: p.step, reactionsOn: p.reactionsOn, openCheckin: p.openCheckin };
+  // Moves from before the Turkish version have no language: English.
+  const lang = LANGS.indexOf(p.lang) === -1 ? 'en' : p.lang;
+  return { session: p.session, seq: p.seq, lang: lang, slide: p.slide, step: p.step, reactionsOn: p.reactionsOn, openCheckin: p.openCheckin };
 }
 `;
 }
@@ -97,6 +101,7 @@ export const onPublish = {
       item: {
         session: last.session,
         seq: last.seq,
+        lang: last.lang,
         slide: last.slide,
         step: last.step,
         reactionsOn: last.reactionsOn,

@@ -10,6 +10,15 @@
 /** The five check-in moods, from scared (0) to excited (4). */
 export type Mood = 0 | 1 | 2 | 3 | 4;
 
+/** The languages the talk can be shown in. */
+export type Lang = "en" | "tr";
+
+export const LANGS: readonly Lang[] = ["en", "tr"];
+
+export function isLang(value: unknown): value is Lang {
+  return LANGS.includes(value as Lang);
+}
+
 export const MOODS: readonly Mood[] = [0, 1, 2, 3, 4];
 
 export const MOOD_LABELS: Readonly<Record<Mood, string>> = {
@@ -117,6 +126,8 @@ export type CheckinAnswers = Readonly<Record<string, Mood>>;
 
 export type LiveState = Readonly<{
   version: 1;
+  /** The language the talk is shown in. The presenter picks it; phones may override. */
+  lang: Lang;
   slide: number;
   step: number;
   reactionsOn: boolean;
@@ -128,6 +139,7 @@ export type LiveState = Readonly<{
 export type LiveCommand =
   | Readonly<{ type: "go"; slide: number; step: number }>
   | Readonly<{ type: "reactions"; on: boolean }>
+  | Readonly<{ type: "language"; lang: Lang }>
   | Readonly<{ type: "open-checkin"; checkin: CheckinNumber | null }>
   | Readonly<{ type: "answer"; checkin: CheckinNumber; client: string; mood: Mood }>
   | Readonly<{ type: "reset" }>;
