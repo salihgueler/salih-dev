@@ -17,6 +17,17 @@ interface Props {
 
 const { title, description, noindex = false } = Astro.props;
 const canonical = canonicalUrl(Astro.props.canonical ?? Astro.url.pathname);
+
+// The live room's public AppSync config. The publisher build sets these from
+// the SalihDevDelivery stack; without them (npm run dev) the pages rehearse in
+// one browser. `npm run talk:present` injects its own copy.
+const liveHttp = import.meta.env.PUBLIC_TALK_LIVE_HTTP_URL ?? "";
+const liveRealtime = import.meta.env.PUBLIC_TALK_LIVE_REALTIME_URL ?? "";
+const liveApiKey = import.meta.env.PUBLIC_TALK_LIVE_API_KEY ?? "";
+const liveConfig =
+  liveHttp !== "" && liveRealtime !== "" && liveApiKey !== ""
+    ? JSON.stringify({ http: liveHttp, realtime: liveRealtime, apiKey: liveApiKey })
+    : null;
 ---
 
 <!doctype html>
@@ -28,6 +39,7 @@ const canonical = canonicalUrl(Astro.props.canonical ?? Astro.url.pathname);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {liveConfig !== null && <meta name="talk-live-config" content={liveConfig} />}
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>

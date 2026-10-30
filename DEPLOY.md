@@ -952,19 +952,28 @@ in the queue.
 The talk at `/talks/who-teaches-the-developers/` has live check-ins and
 reactions. Phones join on salih.dev. The slides move only from your laptop.
 
-- `GET /api/live/<talk>/state`, `POST .../answer` and `POST .../react` are the
-  public side, behind CloudFront like `/api/readers`. CloudFront caches the state
-  for one second, so a full room polling costs about one function call a second.
-- `POST /v1/talks/live/<talk>/control` on the content API moves the slides. It
-  is IAM-authenticated and takes the same root-only allowlist as every other
-  content API route.
-- Answers and reactions are accepted until four hours after your last slide
-  move. One answer per browser per check-in (changing it moves the one count),
-  and one reaction per browser every two seconds. Clearing cookies gets a new
-  browser id, like any anonymous poll.
+The real-time part is an AppSync Event API in `SalihDevDelivery`
+(`salih-dev-talk-live`). Every phone keeps one WebSocket open and AppSync pushes
+each change to it, so no Lambda runs per phone or per request.
+
+- `/slides/<talk>` says where the talk is. Publishing needs IAM, which only
+  `npm run talk:present` on your laptop signs. Anyone subscribes with the API key.
+- `/answers/<talk>`: a phone publishes its check-in answer with the API key. The
+  namespace handler (AppSync's own JavaScript runtime) checks it and stores it in
+  the `TalkLive` table, one row per phone per check-in, kept for 400 days. A
+  changed answer replaces the old row. Then the screens get it and count it.
+- `/reactions/<talk>`: checked, pushed to the screens, never stored.
+- The API key is public: the publisher bakes it into the talk pages
+  (`PUBLIC_TALK_LIVE_*`). Every deploy moves its expiry 364 days out, so deploy
+  at least once a year or the join page stops connecting.
+
+Each Reset starts a new session id, so every event's answers are kept apart
+under their own session in `TalkLive`. AppSync bills per connection minute and
+per message: about 200 phones for 40 minutes is a few cents.
 
 Deploy `SalihDevState` (the `TalkLive` table) before `SalihDevDelivery`, as in
-sections 3 and 4.
+sections 3 and 4, then start a publisher build (section 5) so the talk pages get
+the live config.
 
 ### On the day
 
@@ -972,23 +981,30 @@ sections 3 and 4.
 aws login --profile personal
 aws sts get-caller-identity --profile personal
 npm run build
-SITE_CONTENT_API="<ContentApiUrl>" npm run talk:present
+npm run talk:present
 ```
 
-The command checks that the content API accepts your credentials, then serves
-the site on `127.0.0.1:4323` only and prints the screen, presenter and clicker
-URLs. Put the screen on the projector (`F` for full screen) and keep the
-presenter view on the laptop. Arrow keys, Page Up/Down and a presentation
-clicker work in either window. The phone clicker on salih.dev shows your notes
-and follows the laptop. It can't move the slides.
+The command reads the Event API, key and table from the `SalihDevDelivery`
+outputs, publishes the current position once to check that your credentials
+can, then serves the site on `127.0.0.1:4323` only and prints the screen,
+presenter and clicker URLs. It publishes the position again every 3 seconds, so
+a phone that joins late catches up within seconds. Put the screen on the
+projector (`F` for full screen) and keep the presenter view on the laptop.
+Arrow keys, Page Up/Down and a presentation clicker work in either window. The
+phone clicker on salih.dev shows your notes and follows the laptop. It can't
+move the slides.
 
 The credentials come from the `aws login` session for `AWS_PROFILE` (default
 `personal`) and refresh while the session lasts. If a move fails, the
-presenter view and the clicker show the error in red and the terminal prints
-it. Run `aws login --profile personal` again and keep going.
+presenter view and the clicker show the error in red, the terminal prints it,
+and the screen goes back to where the talk really is. Run
+`aws login --profile personal` again and keep going.
 
 After rehearsing, press **Reset rehearsal** in the presenter view. It starts a
-new session: every answer, including the simulated ones, is gone from the
-screen and the phones, and the talk goes back to slide 1.
+new session: the screen and the phones start empty and the talk goes back to
+slide 1. The rehearsal answers stay in the table under the old session.
+
+If the laptop stops publishing for 20 seconds, phones close any open check-in
+and hide the reactions until it comes back.
 
 `npm run dev` still rehearses in one browser with no backend.

@@ -55,7 +55,7 @@ const { slide } = Astro.props;
       draw();
       void document.fonts.ready.then(draw);
     } else {
-      void connectChannel().then((channel) => startLive(channel, viewport, stage, slot, reactions));
+      void connectChannel("viewer").then((channel) => startLive(channel, viewport, stage, slot, reactions));
     }
   }
 

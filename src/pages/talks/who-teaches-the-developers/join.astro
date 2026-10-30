@@ -121,7 +121,7 @@ import { CHECKIN_QUESTION, RESOURCES, TAKEAWAY_TODAY, TALK_TITLE } from "../../.
   const problemLine = document.querySelector<HTMLElement>("[data-problem]");
 
   if (views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow && problemLine) {
-    void connectChannel().then(start);
+    void connectChannel("phone").then(start);
   }
 
   function start(channel: LiveChannel): void {

@@ -1,6 +1,18 @@
 /// <reference types="astro/client" />
 /// <reference types="webmcp-types" />
 
+interface ImportMetaEnv {
+  /** The live talk's AppSync Event API (talk-live). Set by the publisher build. */
+  readonly PUBLIC_TALK_LIVE_HTTP_URL?: string;
+  readonly PUBLIC_TALK_LIVE_REALTIME_URL?: string;
+  /** Public by design: it ships in the join page. */
+  readonly PUBLIC_TALK_LIVE_API_KEY?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
 declare namespace App {
   interface Locals {
     /**

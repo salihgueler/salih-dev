@@ -61,7 +61,7 @@ import { TALK_TITLE } from "../../../lib/talk-live/slides";
   const reactions = q<HTMLButtonElement>('[data-action="reactions"]');
 
   if (where && act && name && live && problemLine && follow && notes && next && clock && reactions) {
-    void connectChannel().then(start);
+    void connectChannel("viewer").then(start);
   }
 
   function start(channel: LiveChannel): void {

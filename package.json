@@ -36,6 +36,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
+    "@aws-sdk/client-cloudformation": "3.1127.0",
+    "@aws-sdk/client-dynamodb": "3.1127.0",
     "@aws-sdk/credential-provider-node": "3.972.84",
     "@smithy/signature-v4": "5.7.4",
     "fast-check": "4.10.1",
