@@ -19,20 +19,20 @@ const UI = {
   },
   checkinQuestion: {
     en: "How are you feeling about the future?",
-    tr: "Gelecek hakkında nasıl hissediyorsunuz?",
+    tr: "Gelecekle ilgili ne hissediyorsunuz?",
   },
-  scanToJoin: { en: "Scan to join", tr: "Katılmak için tarayın" },
+  scanToJoin: { en: "Scan to join", tr: "Katılmak için kodu okutun" },
   checkinOf: { en: "Check-in {n} of 4", tr: "Nabız ölçümü {n}/4" },
   answersOne: { en: "1 answer", tr: "1 cevap" },
   answersMany: { en: "{n} answers", tr: "{n} cevap" },
   hollowDots: { en: "hollow dots are check-in 1", tr: "içi boş noktalar ilk ölçüm" },
   compareUp: {
     en: "points more of the room feels calm or hopeful than at the start",
-    tr: "puanlık artış var, başlangıca göre salonda kendini sakin ya da umutlu hissedenlerin payında",
+    tr: "puan: başlangıçtan bu yana salonda kendini sakin ya da umutlu hissedenlerin payındaki artış",
   },
   compareDown: {
     en: "points fewer of the room feels calm or hopeful than at the start",
-    tr: "puanlık düşüş var, başlangıca göre salonda kendini sakin ya da umutlu hissedenlerin payında",
+    tr: "puan: başlangıçtan bu yana salonda kendini sakin ya da umutlu hissedenlerin payındaki düşüş",
   },
   compareLabel: { en: "Check-in {n}", tr: "{n}. ölçüm" },
   compareCaption: { en: "Where we started, where we are", tr: "Nereden başladık, nereye geldik" },
@@ -41,9 +41,9 @@ const UI = {
   clapsMany: { en: "{n} claps", tr: "{n} alkış" },
   takeawayToday: {
     en: "Today: talk to someone you don't know in the hallway.",
-    tr: "Bugün: koridorda tanımadığınız biriyle konuşun.",
+    tr: "Bugün: Koridorda tanımadığınız biriyle konuşun.",
   },
-  problemReconnecting: { en: "Reconnecting to the live room.", tr: "Canlı odaya yeniden bağlanılıyor." },
+  problemReconnecting: { en: "Reconnecting to the live room.", tr: "Sunuma yeniden bağlanılıyor." },
   problemAnswer: { en: "Couldn't send your answer. Try again.", tr: "Cevabınız gönderilemedi. Tekrar deneyin." },
 } as const satisfies Readonly<Record<string, Texts>>;
 
@@ -94,7 +94,7 @@ const WORDS = {
   specGoals: { en: "# Goals", tr: "# Hedefler" },
   specNonGoals: { en: "# Non-goals", tr: "# Kapsam dışı" },
   specOrPrd: { en: "Spec\nor PRD", tr: "Spec\nya da PRD" },
-  agentPlans: { en: "Agent\nplans", tr: "Ajan\nplanlar" },
+  agentPlans: { en: "Agent\nplans", tr: "Ajan\nplan yapar" },
   approve: { en: "I approve", tr: "Onaylarım" },
   agentBuilds: { en: "Agent\nbuilds", tr: "Ajan\ngeliştirir" },
   check: { en: "I check", tr: "Kontrol ederim" },

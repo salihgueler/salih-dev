@@ -43,7 +43,7 @@ export const TR_SLIDES: readonly SlideText[] = [
   {
     act: "Açılış",
     name: "Önce bir soru",
-    steps: [{ caption: "Bu yıl hiç yapay zekânın işinizi anlamsız kılıp kılmadığını düşündünüz mü?" }],
+    steps: [{ caption: "Bu yıl hiç yapay zekânın işinizi anlamsızlaştırdığını düşündünüz mü?" }],
     notes: [
       "El kaldırmalarını iste. Önce sen kaldır ve elini indirme.",
       "Gördüğünü söyle: \"Çoğunuz.\"",
@@ -87,7 +87,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     name: "Gürültü",
     steps: [{ caption: "Gürültü" }],
     notes: [
-      "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek, düz bir tonla oku, bıktığın manşetler gibi.",
+      "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek düz bir tonla oku, bıktığın manşetler gibi.",
       "\"go extinct this year\" kısmında dur. Salon gülsün ya da homurdansın.",
       "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior geliştiriciye yardım etmiyor.\" O geliştiriciyi burada tanıt. Sonda ona geri döneceksin.",
     ],
@@ -98,13 +98,13 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [
       {
         figure: "≈ %50",
-        line: "internetteki yeni İngilizce makalelerin artık çoğunlukla yapay zekâyla yazılıyor",
+        line: "internetteki yeni İngilizce makalelerin bu kadarı artık büyük ölçüde yapay zekâyla yazılıyor",
         source: "Graphite, 2026",
       },
     ],
     notes: [
       "İyi eğitmenlerin sesinin neden boğulduğunu bu açıklıyor.",
-      "\"Yarıya yakını\" de: çalışma yapay zekâ tespit araçları kullanıyor ve bu araçlar hata yapıyor.",
+      "\"Yarıya yakını\" de: Çalışma yapay zekâ tespit araçları kullanıyor ve bu araçlar hata yapıyor.",
       "İnsanların yazdığı makaleler aramada hâlâ yapay zekâ makalelerinin önünde (Graphite, AI content and search). Gürültü yüksek ama kazanmıyor.",
     ],
   },
@@ -146,7 +146,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "Tepkiler hâlâ kapalıysa yeniden aç.",
       "2025'te AB'de 10,45 milyon BİT uzmanı var. AB'nin Dijital On Yıl hedefi 2030'a kadar 20 milyon (Eurostat).",
-      "ABD'de yazılım ilanları Şubat 2025'ten bu yana yaklaşık %15 arttı, tüm ilanlar ise %7 düştü (Indeed). Bu artışın %71'i kıdemli pozisyonlar.",
+      "ABD'de yazılım ilanları Şubat 2025'ten bu yana yaklaşık %15 arttı, tüm ilanlar ise %7 düştü (Indeed). Bu artışın %71'i kıdemli pozisyonlardan geliyor.",
       "Sonraki tıklama: daha az tıklanan manşetler. Hepsi gerçek.",
       "\"Asıl soru, onların ihtiyaç duyduğu kişi nasıl olunur ve junior'ların oraya daha hızlı ulaşmasına nasıl yardım ederiz.\"",
     ],
@@ -173,7 +173,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [{ caption: "Bazen kopyalamanın bedelini ödedik" }],
     notes: [
       "1,3 milyon Android uygulamasının %15,4'ü Stack Overflow'dan kopyalanmış güvenlik kodu içeriyordu ve bunların %97,9'unda en az bir güvensiz parça vardı (Fischer ve ark., IEEE S&P 2017).",
-      "Tek nefeste: insanlar çalışan kodu kopyaladı, yayınladı ve kod güvensizdi.",
+      "Tek nefeste: İnsanlar çalışan kodu kopyaladı, yayınladı ve kod güvensizdi.",
       "Süre uzarsa çıkarılabilir.",
     ],
   },
@@ -227,7 +227,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [1, 2, 3, 4, 5].map(() => ({ caption: "Prompt'un ötesine geçin" })),
     notes: [
       "Her tıklamada bir basamak: prompt, spec, PRD, grill me, steering ve skill'ler.",
-      "Spec, bitmiş olmanın ne demek olduğunu söyler. PRD kimin için olduğunu söyler. Grill me ajanı tersine çevirir ve planını ona sorgulatır (Matt Pocock'un skill'leri). Steering ve skill'ler kuralları oturumlar arasında taşır.",
+      "Spec, bitmiş olmanın ne demek olduğunu söyler. PRD, işin kimin için olduğunu söyler. Grill me ajanı tersine çevirir ve planını ona sorgulatır (Matt Pocock'un skill'leri). Steering ve skill'ler kuralları oturumlar arasında taşır.",
       "Bu konuşma bir grill-me oturumunda planlandı.",
       "Detaylar: \"7 Tips to Make Your AI Agent More Predictable\" yazın.",
     ],
@@ -272,11 +272,11 @@ export const TR_SLIDES: readonly SlideText[] = [
   {
     act: "4. Üç seviye",
     name: "Kariyerin başı",
-    steps: [{ caption: "Kariyerin başı: nedenini sorun ve insanlarla konuşun" }],
+    steps: [{ caption: "Kariyerin başı: Nedenini sorun ve insanlarla konuşun" }],
     notes: [
       "Rahat hissettiğinden daha fazla insanla konuş: ayda bir meetup, her konferansta koridor sohbetleri, her hafta bir kıdemliye bir soru. İhtiyacın olanların çoğu hiçbir yerde yazılı değil.",
       "İş bulmadan önce de bir yol var: spec'i kodun yanında duran açık bir proje ve küçük bir açık kaynak katkısı.",
-      "Bu gece: bir sonraki yan projenden önce bir sayfalık bir spec yaz ve depoya koy.",
+      "Bu gece: Bir sonraki yan projenden önce bir sayfalık bir spec yaz ve depoya koy.",
     ],
   },
   {
@@ -292,7 +292,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     ],
     notes: [
       "Cevaba nasıl ulaştığını söyle. Bir junior'ın kodundan önce spec'ini incele.",
-      "Ekip için aksiyon: kod incelemesinde önce spec'i iste.",
+      "Ekip için aksiyon: Kod incelemesinde önce spec'i iste.",
       "Yöneticilere: \"Şimdi kimse junior almazsa beş yıl sonra kıdemli kalmaz.\"",
     ],
   },
@@ -314,7 +314,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [{ text: "Nasıl karar verdiğinizi ve hata ayıkladığınızı öğretin" }],
     notes: [
       "İnsanların yaşadığı bir sorundan başla.",
-      "Denemek için bir format: katılımcılar ihtiyaç duydukları bir şey için kısa bir spec yazar, sonra sen yönlendirmelerine koçluk yaparken bir ajanla geliştirir.",
+      "Denemek için bir format: Katılımcılar ihtiyaç duydukları bir şey için kısa bir spec yazar, sonra sen yönlendirmelerine koçluk yaparken bir ajanla geliştirir.",
     ],
   },
   {
@@ -322,10 +322,10 @@ export const TR_SLIDES: readonly SlideText[] = [
     name: "Birbirimize borcumuz, nabız ölçümü 3",
     steps: [{ text: "Birbirimize ne borçluyuz" }, CHECKIN],
     notes: [
-      "Junior'lar: sadece \"bunu yaz\" değil, \"neden\" diye sorun.",
-      "Deneyimli geliştiriciler: cevaba nasıl ulaştığınızı gösterin.",
-      "Eğitmenler: henüz bilmediklerinizi dürüstçe söyleyin.",
-      "Herkes: insan yapımı içeriği paylaşarak, parasını ödeyerek, gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
+      "Junior'lar: Sadece \"bunu yaz\" değil, \"neden\" diye sorun.",
+      "Deneyimli geliştiriciler: Cevaba nasıl ulaştığınızı gösterin.",
+      "Eğitmenler: Henüz bilmediklerinizi dürüstçe söyleyin.",
+      "Herkes: İnsan yapımı içeriği paylaşarak, parasını ödeyerek, gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
       "Sonraki tıklama 3. ölçümü açar. 30 saniye.",
     ],
   },
@@ -334,10 +334,10 @@ export const TR_SLIDES: readonly SlideText[] = [
     name: "Hâlâ karşılık bulanlar",
     steps: [{ caption: "Hâlâ karşılık bulanlar" }],
     notes: [
-      "Atölyeler: insanlar bir şey yapar ve yardım yakındayken takılır.",
+      "Atölyeler: İnsanlar bir şey yapar ve yardım yakındayken takılır.",
       "Konuşmalar: sonrasındaki koridor sohbeti.",
-      "Videolar: insanlar birinin düşündüğünü, kafasının karıştığını ve toparlandığını görür.",
-      "Bloglar: bugün yazdığın bir yazıyı yıllar sonra takılmış biri bulur.",
+      "Videolar: İnsanlar birinin düşündüğünü, kafasının karıştığını ve toparlandığını görür.",
+      "Bloglar: Bugün yazdığın bir yazıyı yıllar sonra takılmış biri bulur.",
       "Dokümantasyon hâlâ geliştiricilerin bir numaralı öğrenme yolu (%59), yapay zekâ araçları ikinci (%53). Stack Overflow anketi 2026.",
     ],
   },
@@ -371,7 +371,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "curl, doğrulanan raporlar %15'in üstünden %5'in altına düştükten sonra Ocak 2026'da bug bounty programını kapattı (Daniel Stenberg).",
       "Çöp, kimse bir fikir getirmediğinde ya da sonucu kontrol etmediğinde yapay zekânın ürettiği şeydir.",
-      "15. slayta bağla: fikir spec'ti ve çıktıyı sen kontrol ettin.",
+      "15. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
     ],
   },
   {
@@ -413,7 +413,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
   learning: {
     label: "Kod yazmayı öğreniyorum",
     steps: [
-      "Kendiniz için istediğiniz küçük bir proje seçin. Başlamadan önce bir sayfa yazın: ne yapacak, ne yapmayacak ve bitmiş olması ne demek.",
+      "Kendiniz için istediğiniz küçük bir proje seçin. Başlamadan önce bir sayfa yazın: ne yapacak, ne yapmayacak ve ne zaman bitmiş sayılacak.",
       "Yapay zekâyla geliştirin ve her adımda nedenini sorun. Sayfayı kodun yanına, depoya koyun.",
       "Bu ay bir meetup'a gidin ve birine ne geliştirdiğini sorun.",
     ],
@@ -421,7 +421,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
   early: {
     label: "Kariyerimin başındayım",
     steps: [
-      "Önce kendiniz deneyin. Sonra yapay zekâya bunun neden çalıştığını ve neyin bozacağını sorun.",
+      "Önce kendiniz deneyin. Sonra yapay zekâya bunun neden çalıştığını ve neyin onu bozabileceğini sorun.",
       "Daha çok insanla konuşun: her hafta bir kıdemliye bir soru, her etkinlikte koridor sohbetleri.",
       "Yan projelerinizin spec'ini ya da PRD'sini depoya ekleyin, böylece işe alım yapan biri nasıl düşündüğünüzü okuyabilir.",
       "Bir açık kaynak proje bulun ve net bir açıklamayla küçük bir değişiklik gönderin.",
@@ -439,7 +439,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
     label: "Ekip yönetiyorum ya da işe alım yapıyorum",
     steps: [
       "Junior almaya devam edin. Kıdemliler junior'lardan yetişir.",
-      "Spec'i ya da PRD'yi ekibinizin incelemesinin bir parçası yapın.",
+      "Spec'i ya da PRD'yi ekibinizin inceleme sürecine katın.",
       "Yeni gelenlere gerçek problemler ve bunlarla uğraşacak zaman verin.",
     ],
   },
@@ -447,7 +447,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
     label: "Öğretiyorum ya da içerik üretiyorum",
     steps: [
       "Bir sonraki atölyenize, konuşmanıza ya da yazınıza insanların yaşadığı bir sorundan başlayın. Ürünü bunu çözmenin bir yolu olarak getirin.",
-      "Öğrencilerin ihtiyaç duydukları bir şey için spec yazmasına izin verin, sonra onlar geliştirirken koçluk yapın.",
+      "Öğrencilere ihtiyaç duydukları bir şey için spec yazdırın, sonra onlar geliştirirken koçluk yapın.",
     ],
   },
 };
@@ -458,5 +458,5 @@ export const TR_RESOURCE_TITLES: readonly string[] = [
   "İşler ve piyasa",
   "Öğrenme ve yapay zekâ",
   "İçerik, gürültü ve topluluk",
-  "6. ve 9. slayttaki manşetler",
+  "6 ve 9. slaytlardaki manşetler",
 ];
