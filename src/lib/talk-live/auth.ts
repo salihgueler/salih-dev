@@ -53,6 +53,16 @@ function expiryOf(jwt: string): number {
   }
 }
 
+/**
+ * This page's address as registered with Cognito: with a trailing slash.
+ * salih.dev also serves `/clicker` without one, and Cognito refuses any return
+ * address it doesn't know (`redirect_mismatch`), so never send the raw path.
+ */
+function redirectUri(): string {
+  const path = window.location.pathname.replace(/index\.html$/, "");
+  return `${window.location.origin}${path.endsWith("/") ? path : `${path}/`}`;
+}
+
 function readTokens(): Tokens | null {
   try {
     const raw = localStorage.getItem(TOKENS_KEY);
@@ -83,7 +93,7 @@ export class PresenterAuth {
   async signIn(): Promise<void> {
     const verifier = randomString(48);
     const state = randomString(16);
-    const redirect = `${window.location.origin}${window.location.pathname}`;
+    const redirect = redirectUri();
     sessionStorage.setItem(PENDING_KEY, JSON.stringify({ verifier, state, redirect } satisfies Pending));
     const params = new URLSearchParams({
       response_type: "code",
