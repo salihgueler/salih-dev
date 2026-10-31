@@ -3,7 +3,7 @@ import { drawDrawing, drawFace, drawQr, drawReaction, ACCENT, FAINT, INK } from 
 import { answersText, ui } from "./i18n";
 import { JOIN_PATH, SLIDES, slidesFor } from "./slides";
 import { stats } from "./state";
-import type { CheckinAnswers, LiveState, ReactionKind, Screen } from "./types";
+import type { CheckinAnswers, Lang, LiveState, ReactionKind, Screen } from "./types";
 import { MOODS } from "./types";
 
 /**
@@ -176,6 +176,42 @@ function compareScreen(state: LiveState, slideNumber: number): HTMLElement {
   return root;
 }
 
+/** A paragraph where text between backticks shows as inline code. */
+function withInlineCode(className: string, text: string): HTMLElement {
+  const p = el("p", className);
+  text.split("`").forEach((part, i) => {
+    if (part === "") return;
+    p.appendChild(i % 2 === 1 ? el("code", "tl-chat-inline", part) : document.createTextNode(part));
+  });
+  return p;
+}
+
+type ChatScreen = Extract<Screen, { kind: "chat" }>;
+
+/** A chat assistant answering a question, drawn like a chat app. */
+function chatScreen(screen: ChatScreen, lang: Lang, m: string): HTMLElement {
+  const root = el("div", "tl-screen tl-chat");
+  const win = el("div", "tl-chat-window");
+  const bar = el("div", "tl-chat-bar");
+  bar.appendChild(el("p", "tl-chat-brand", "ChatGPT"));
+  const body = el("div", "tl-chat-body");
+  const reply = el("div", "tl-chat-reply");
+  const code = el("div", "tl-chat-code");
+  const head = el("div", "tl-chat-code-head");
+  head.append(el("span", "", screen.codeLang), el("span", "", ui(lang, "chatCopy")));
+  const pre = el("pre", "tl-chat-pre");
+  pre.appendChild(el("code", "", screen.code));
+  code.append(head, pre);
+  reply.append(withInlineCode("tl-chat-text", screen.answer), code, withInlineCode("tl-chat-text", screen.answerAfter));
+  body.appendChild(el("p", "tl-chat-user", screen.question));
+  if (screen.answered) body.appendChild(reply);
+  const composer = el("div", "tl-chat-composer");
+  composer.append(el("span", "tl-chat-placeholder", ui(lang, "chatPlaceholder")), el("span", "tl-chat-send", "↑"));
+  win.append(bar, body, composer);
+  root.append(win, caption(screen.caption, m));
+  return root;
+}
+
 export function renderScreen(state: LiveState): HTMLElement {
   const slide = slidesFor(state.lang)[state.slide - 1];
   const screen: Screen | undefined = slide?.steps[state.step];
@@ -198,7 +234,14 @@ export function renderScreen(state: LiveState): HTMLElement {
       const art = svg("tl-art");
       drawDrawing(art, screen.drawing, screen.reveal, lang);
       root.appendChild(art);
-      if (screen.photoSlot) root.appendChild(el("div", "tl-photo-slot", screen.photoSlot));
+      if (screen.photo) {
+        const photo = document.createElement("img");
+        photo.className = "tl-photo";
+        photo.src = screen.photo.src;
+        photo.alt = screen.photo.alt;
+        photo.decoding = "async";
+        root.appendChild(photo);
+      }
       if (screen.qr) {
         const href = screen.qr.href.startsWith("/")
           ? new URL(screen.qr.href, SITE_ORIGIN).toString()
@@ -240,9 +283,12 @@ export function renderScreen(state: LiveState): HTMLElement {
     }
     case "statement": {
       const root = el("div", "tl-screen tl-statement");
-      root.append(el("p", "tl-statement-text", screen.text), el("p", "tl-corner", m));
+      const long = screen.text.length > 60 ? " tl-statement-long" : "";
+      root.append(el("p", `tl-statement-text${long}`, screen.text), el("p", "tl-corner", m));
       return root;
     }
+    case "chat":
+      return chatScreen(screen, lang, m);
     case "checkin":
       return checkinScreen(state, screen.checkin, slide.number);
     case "compare":

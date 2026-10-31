@@ -15,7 +15,7 @@ export const LANG_NAMES: Readonly<Record<Lang, string>> = { en: "English", tr: "
 const UI = {
   talkTitle: {
     en: "Who teaches the developers when the educators stop?",
-    tr: "Eğitmenler bıraktığında yazılımcılara kim öğretecek?",
+    tr: "Bütün eğitmenler öğretmeyi bıraktığında, yazılımcılar nasıl öğrenecekler?",
   },
   checkinQuestion: {
     en: "How do you feel about the future of the software industry?",
@@ -45,6 +45,8 @@ const UI = {
   },
   problemReconnecting: { en: "Reconnecting to the live room.", tr: "Sunuma yeniden bağlanılıyor." },
   problemAnswer: { en: "Couldn't send your answer. Try again.", tr: "Cevabınız gönderilemedi. Tekrar deneyin." },
+  chatCopy: { en: "Copy", tr: "Kopyala" },
+  chatPlaceholder: { en: "Ask anything", tr: "Herhangi bir şey sor" },
 } as const satisfies Readonly<Record<string, Texts>>;
 
 export type UiKey = keyof typeof UI;

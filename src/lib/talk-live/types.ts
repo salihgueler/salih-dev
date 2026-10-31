@@ -86,8 +86,8 @@ export type Screen =
       reveal?: number;
       /** Show the join QR code (or another link) in the corner. */
       qr?: Readonly<{ href: string; label: string }>;
-      /** A space reserved for a photo the speaker adds later. */
-      photoSlot?: string;
+      /** A photo next to the drawing. `src` is a path under the site. */
+      photo?: Readonly<{ src: string; alt: string }>;
     }>
   | Readonly<{
       kind: "number";
@@ -103,6 +103,21 @@ export type Screen =
       ask?: string;
     }>
   | Readonly<{ kind: "statement"; text: string }>
+  /**
+   * A chat assistant's answer, drawn like a chat app. Text between backticks
+   * in `answer` and `answerAfter` shows as inline code.
+   */
+  | Readonly<{
+      kind: "chat";
+      question: string;
+      /** False shows only the question; the next step shows the answer. */
+      answered: boolean;
+      answer: string;
+      code: string;
+      codeLang: string;
+      answerAfter: string;
+      caption: string;
+    }>
   | Readonly<{ kind: "checkin"; checkin: CheckinNumber }>
   | Readonly<{ kind: "compare" }>
   /** The closing round of applause: a big clap and a live clap count. */

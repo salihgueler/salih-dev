@@ -13,13 +13,16 @@ export type StepText = Readonly<{
   title?: string;
   byline?: string;
   caption?: string;
-  photoSlot?: string;
+  photoAlt?: string;
   qrLabel?: string;
   figure?: string;
   line?: string;
   source?: string;
   ask?: string;
   text?: string;
+  question?: string;
+  answer?: string;
+  answerAfter?: string;
 }>;
 
 export type SlideText = Readonly<{
@@ -31,7 +34,7 @@ export type SlideText = Readonly<{
 
 const CHECKIN: StepText = {};
 
-export const TR_TITLE = "Eğitmenler bıraktığında yazılımcılara kim öğretecek?";
+export const TR_TITLE = "Bütün eğitmenler öğretmeyi bıraktığında, yazılımcılar nasıl öğrenecekler?";
 
 export const TR_SLIDES: readonly SlideText[] = [
   {
@@ -63,12 +66,12 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "1. Gürültü",
-    name: "Tokyo, 2022",
-    steps: [{ caption: "Tokyo, 2022", photoSlot: "Tokyo fotoğrafı: Salih sonra ekleyecek" }],
+    name: "Yokohama, 2023",
+    steps: [{ caption: "Yokohama, 2023", photoAlt: "DevRelCon Yokohama 2023'te etkinlik tabelasını tutan Salih" }],
     notes: [
-      "Tokyo'da bir developer relations konferansı. GitHub'dan biri Copilot'un otomatik tamamlamasını gösterdi, sonra \"Hello World\"ü Japoncaya çevirmesini isteyen bir yorum yazdı.",
+      "DevRelCon Yokohama, Mart 2023. GitHub'dan biri Copilot'un otomatik tamamlamasını gösterdi, sonra \"Hello World\"ü Japoncaya çevirmesini isteyen bir yorum yazdı.",
       "Tepkin: \"Vay canına, bu inanılmaz.\" Heyecanla başla.",
-      "Copilot 21 Haziran 2022'de herkese açıldı (GitHub blog).",
+      "Copilot 21 Haziran 2022'den beri herkese açıktı (GitHub blog).",
       "Geçiş: \"Sonra bunun öğretenleri nasıl etkilediğini gördüm.\"",
     ],
   },
@@ -79,17 +82,24 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "Eğitmenlerin sana anlattıkları: bir kimlik krizi (ekrandaki cümle), sahtekârlık sendromu (yapay zekâ her gün daha cilalı ve kendinden emin konuşuyor), kaybolan geri bildirim (insanlar yorum yazmak yerine bir sohbet penceresine soruyor) ve ilgiyi toplayan AI slop.",
       "Bir arkadaşından gelen DM. İsim verme. Havada kalsın ve \"Anladım\"dan sonra dur.",
-      "Geçiş: \"Bu şüphe birden ortaya çıkmadı. Gürültüden geldi.\"",
+      "Geçiş: \"O 'üç saniye' tam olarak böyle bir şey.\"",
     ],
   },
   {
     act: "1. Gürültü",
-    name: "Gürültü",
-    steps: [{ caption: "Gürültü" }],
+    name: "Üç saniye",
+    steps: [false, true].map(() => ({
+      question: "CSS'te bir butonu nasıl ortalarım?",
+      answer: "En kolay yol, butonu saran öğeyi flex kapsayıcısı yapmak:",
+      answerAfter: "`justify-content` butonu yatayda, `align-items` dikeyde ortalar.",
+      caption: "ChatGPT, Kasım 2022",
+    })),
     notes: [
-      "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek düz bir tonla oku, bıktığın manşetler gibi.",
-      "\"go extinct this year\" kısmında dur. Salon gülsün ya da homurdansın.",
-      "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior yazılımcıya yardım etmiyor.\" O yazılımcıyı burada tanıt. Sonda ona geri döneceksin.",
+      "ChatGPT 30 Kasım 2022'de çıktı (OpenAI).",
+      "Tıklamadan önce: \"CSS'te bir şeyi nasıl ortalayacağınızı hiç aradıysanız el kaldırın.\" Önce sen kaldır.",
+      "Tıkla, cevap gelsin. \"Üç saniye.\"",
+      "\"Eskiden bu sorunun arkasında birinin yazdığı bir blog yazısı ya da bir Stack Overflow cevabı vardı. Şimdi cevap üç saniyede geliyor ve kimse yorum bırakmıyor.\"",
+      "Geçiş: \"Aynısı makalelerde de oldu.\"",
     ],
   },
   {
@@ -106,6 +116,18 @@ export const TR_SLIDES: readonly SlideText[] = [
       "İyi eğitmenlerin sesinin neden boğulduğunu bu açıklıyor.",
       "\"Yarıya yakını\" de: Çalışma yapay zekâ tespit araçları kullanıyor ve bu araçlar hata yapıyor.",
       "İnsanların yazdığı makaleler aramada hâlâ yapay zekâ makalelerinin önünde (Graphite, AI content and search). Gürültü yüksek ama kazanmıyor.",
+      "Geçiş: \"Ama en yüksek gürültü manşetlerde.\"",
+    ],
+  },
+  {
+    act: "1. Gürültü",
+    name: "Gürültü",
+    steps: [{ caption: "Gürültü" }],
+    notes: [
+      "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek düz bir tonla oku, bıktığın manşetler gibi.",
+      "\"go extinct this year\" kısmında dur. Salon gülsün ya da homurdansın.",
+      "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior yazılımcıya yardım etmiyor.\" O yazılımcıyı burada tanıt. Sonda ona geri döneceksin.",
+      "Geçiş: \"Ama bir kısmı doğru. Şu an iş bulmak zor.\"",
     ],
   },
   {
@@ -149,7 +171,7 @@ export const TR_SLIDES: readonly SlideText[] = [
       "2025'te AB'de 10,45 milyon bilişim uzmanı var. AB'nin Dijital On Yıl hedefi 2030'a kadar 20 milyon (Eurostat).",
       "ABD'de yazılım ilanları Şubat 2025'ten bu yana yaklaşık %15 arttı, tüm ilanlar ise %7 düştü (Indeed). Bu artışın %71'i kıdemli pozisyonlardan geliyor.",
       "Sonraki tıklama: daha az tıklanan manşetler. Hepsi gerçek.",
-      "\"Asıl soru, onların ihtiyaç duyduğu kişiye nasıl dönüşeceğimiz ve junior'ların oraya daha hızlı ulaşmasına nasıl yardım edeceğimiz.\"",
+      "Geçiş: \"Yani işler orada. Sık duyduğum diğer korku da yapay zekâyla yazmanın gerçek programlama olmadığı. Bunu her yeni araç için söylediler.\"",
     ],
   },
   {
@@ -161,7 +183,8 @@ export const TR_SLIDES: readonly SlideText[] = [
       "Kampüste iki yol vardı: kartları toplu iş olarak teslim etmek ya da terminalden zaman paylaşımıyla çalışmak. Bilgisayar merkezinin bodrumundaki programcılarla hangisinin daha iyi olduğunu tartışırmış.",
       "Kartları savunanlar zaman paylaşımına \"a fad\", yani geçici bir heves diyordu. Gerekçeleri disiplindi: programı baştan sona düşünüp kusursuz teslim etmek.",
       "Crockford'un vardığı sonuç (kendin çevir): \"they had never tried it and they never understood it.\"",
-      "Bağla: \"Bugün yapay zekâ için de aynı cümleleri duyuyoruz. Denemeden yargılamayın.\"",
+      "Bağla: \"Yapay zekâ için de aynısını duyacaksınız: Gerçek programlama değil, insan düşünmeyi bırakıyor. Crockford'un sözü hâlâ geçerli. Denemeden yargılamayın.\"",
+      "Geçiş: \"Denediğinizde de tanıdık gelecek. Kopyala-yapıştırın yeni hâli.\"",
       "Kaynak: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 Ocak 2010.",
     ],
   },
@@ -189,6 +212,7 @@ export const TR_SLIDES: readonly SlideText[] = [
       "İki haftada 40,6 milyon kopyalama.",
       "\"Tam anlamadığınız bir Stack Overflow cevabını yapıştırdıysanız el kaldırın.\" Önce sen kaldır.",
       "Ön sıradan birine ne yapıştırdığını sor.",
+      "Geçiş: \"Artık kopyaladığımız şey yapay zekâdan geliyor. Ne kadar kullandığımıza bakın.\"",
     ],
   },
   {
@@ -216,7 +240,7 @@ export const TR_SLIDES: readonly SlideText[] = [
       "Bu %42 yazılımcıların kendi tahmini, ölçüm değil. 2027 için %65 bekliyorlar (Sonar).",
       "Son adımda: Yazılımcıların %76'sı yapay zekânın cevabını önce kendi makinesinde çalıştırıyor (Stack Overflow 2026).",
       "Biri Google'ı sorarsa: Sundar Pichai Nisan 2026'da yeni kodun %75'inin yapay zekâyla yazıldığını söyledi. Bu tek bir şirketin iddiası ve yöntemi açıklanmadı.",
-      "Köprü: Sonar'a göre yazılımcıların %96'sı yapay zekâ koduna tam güvenmiyor, ama yalnızca %48'i commit etmeden önce her seferinde kontrol ediyor.",
+      "Geçiş (Sonar): \"%96'mız yapay zekânın yazdığı koda tam güvenmiyor. Ama yalnızca %48'imiz commit etmeden önce her seferinde kontrol ediyor. Kimse kontrol etmeyince bedelini ödüyoruz.\"",
     ],
   },
   {
@@ -229,7 +253,16 @@ export const TR_SLIDES: readonly SlideText[] = [
       "axios, 31 Mart 2026: Saldırganlar bakımcının npm hesabını ele geçirip arka kapılı iki sürüm yayınladı. Sürümler yaklaşık 3 saat yayında kaldı. OpenAI'ın Mac uygulamalarını imzalayan sistemi bu sürümü otomatik çekti ve OpenAI tüm Mac kullanıcılarına güncelleme yaptırdı.",
       "axios'ta yapay zekâ yok, sebep sosyal mühendislik. Sahnede yapay zekâya bağlama.",
       "İkisinde de kimsenin okumadığı kod üretime çıktı.",
-      "Geçiş: \"Bunu yapmamak için ne yaptığımı kendi sitemle anlatayım.\"",
+      "Geçiş: Sonraki slayt salondaki herkesin sorusu. Yüksek sesle sor.",
+    ],
+  },
+  {
+    act: "3. Direksiyonda",
+    name: "Geride kalmamak",
+    steps: [{ text: "Peki geride kalmamak için ne yapmam gerekiyor?" }],
+    notes: [
+      "Kendi sorun olarak sor, çünkü senin de sorundu. İki saniye bekle.",
+      "\"Direksiyonu bırakmayın. Kendi sitemi yapay zekâyla yaparken bu nasıl oldu, anlatayım.\"",
     ],
   },
   {
@@ -314,26 +347,39 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "4. Siz",
-    name: "Kim öğretecek?",
+    name: "Nasıl öğrenecekler?",
     steps: [
-      { text: "Peki eğitmenler bıraktığında yazılımcılara kim öğretecek?" },
-      { text: "Siz! Birbirinize öğreteceksiniz." },
+      { text: "Peki bütün eğitmenler öğretmeyi bıraktığında, yazılımcılar nasıl öğrenecekler?" },
+      { text: "Sizden! Birbirinize siz öğreteceksiniz." },
     ],
     notes: [
       "Soruyu salona sor ve iki saniye bekle.",
       "Sonraki tıklamada cevabı sen ver, yüksek sesle.",
-      "\"Şimdi herkese bir görev veriyorum.\"",
+      "\"Her birinize bir görevim var. Önce junior'lar.\"",
     ],
   },
   {
     act: "4. Siz",
+    name: "Junior'lar",
+    steps: [{ text: "Junior'lar" }],
+    notes: ["\"Kariyerinizin başındaysanız ya da hâlâ öğreniyorsanız, bu kısım sizin için.\""],
+  },
+  {
+    act: "4. Siz",
     name: "Kariyerin başı",
-    steps: [{ caption: "Kariyerin başı: Nedenini sorun ve insanlarla konuşun" }],
+    steps: [{ caption: "Nedenini sorun ve insanlarla konuşun" }],
     notes: [
+      "Önce kendin dene. Sonra yapay zekâya bunun neden çalıştığını ve neyin onu bozabileceğini sor. Anthropic çalışmasında en yüksek puanları nedenini soranlar aldı.",
       "Rahat hissettiğinden daha fazla insanla konuş: ayda bir meetup, her konferansta koridor sohbetleri, her hafta bir kıdemliye bir soru. İhtiyacın olanların çoğu hiçbir yerde yazılı değil.",
       "İş bulmadan önce de bir yol var: spec'i kodun yanında duran açık bir proje ve küçük bir açık kaynak katkısı.",
       "Bu gece: Bir sonraki yan projenden önce bir sayfalık bir spec yaz ve repoya koy.",
     ],
+  },
+  {
+    act: "4. Siz",
+    name: "Kıdemliler",
+    steps: [{ text: "Kıdemliler" }],
+    notes: ["\"Bu işi bir süredir yapıyorsanız, piyasanın şu an aradığı kişi sizsiniz.\""],
   },
   {
     act: "4. Siz",
@@ -366,33 +412,29 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "4. Siz",
+    name: "Herkes",
+    steps: [{ text: "Herkes" }],
+    notes: ["\"Bu da hepimiz için, kariyerimizin neresinde olursak olalım.\""],
+  },
+  {
+    act: "4. Siz",
     name: "Birbirimize borcumuz, nabız yoklaması 3",
     steps: [{ text: "Birbirimize ne borçluyuz" }, CHECKIN],
     notes: [
-      "Junior'lar: Sadece \"bunu yaz\" değil, \"neden\" diye sorun.",
-      "Deneyimli yazılımcılar: Cevaba nasıl ulaştığınızı gösterin.",
-      "Eğitmenler: Henüz bilmediklerinizi dürüstçe söyleyin.",
-      "Herkes: İnsan yapımı içeriği paylaşarak, parasını ödeyerek, gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
+      "İnsan yapımı içeriği paylaşarak, parasını ödeyerek ve gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
+      "\"Bugün koridorda henüz tanımadığınız biriyle konuşun.\"",
       "Sonraki tıklama 3. yoklamayı açar. 30 saniye.",
     ],
   },
   {
     act: "5. Eğitmenler geri dönüyor",
-    name: "Eğitmenler geri dönüyor",
-    steps: [{ text: "Eğitmenleriniz yeniden ayağa kalkıyor" }],
+    name: "Eğitmenler ve içerik üreticileri",
+    steps: [{ text: "Ya eğitmenler ve içerik üreticileri?" }],
     notes: [
-      "\"Merak etmeyin. Eğitmenleriniz, ben de dâhil, neyin işe yarayıp neyin yaramadığından öğreniyor ve yeniden içerik üretiyor.\"",
-      "\"Bir eğitmen olarak öğrendiklerimi anlatayım.\"",
-    ],
-  },
-  {
-    act: "5. Eğitmenler geri dönüyor",
-    name: "Benim hatam",
-    steps: [{ text: "Eskiden üründen başlardım" }],
-    notes: [
-      "Uzun süre içeriğin, bir ürünün bilinirliğini artırmak için yapılmış basit bir uygulamaydı. Az katılım, az yorum, az beğeni.",
-      "Artık bir sorundan başlıyorsun ve başarıyı aldığın sorularla ölçüyorsun.",
-      "\"Bundan sonra gelip bana kendi işinizle ilgili soru sorarsanız, bu konuşmanın işe yaradığını öyle anlarım.\"",
+      "Salon sana soruyormuş gibi sor. Sen de onlardan birisin.",
+      "\"Merak etmeyin. Eğitmenleriniz, ben de dâhil, yeniden ayağa kalkıyor. Neyin işe yarayıp neyin yaramadığından öğreniyoruz.\"",
+      "Eğitmenler: Henüz bilmediklerinizi dürüstçe söyleyin.",
+      "\"Hâlâ karşılık bulanlar şunlar.\"",
     ],
   },
   {
@@ -446,7 +488,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "curl, doğrulanan raporlar %15'in üstünden %5'in altına düştükten sonra Ocak 2026'da bug bounty programını kapattı (Daniel Stenberg).",
       "AI slop, kimse bir fikir getirmediğinde ya da sonucu kontrol etmediğinde yapay zekânın ürettiği şeydir.",
-      "16. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
+      "18. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
     ],
   },
   {
@@ -467,7 +509,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "İnsanlar oy verirken yorum yapma. 30 saniye.",
       "Sonraki tıklama 1. yoklamayı 4. yoklamanın yanında gösterir. Değişimi dürüstçe oku.",
-      "\"Kırk dakika önce bu salon, 2022'de Tokyo'da benim hissettiklerimi hissediyordu.\"",
+      "\"Kırk dakika önce bu salon, 2023'te Yokohama'da benim hissettiklerimi hissediyordu.\"",
       "Telefonlarda artık bir sonraki adım kartı var. Salona söyle: \"Telefonunuza bakın. Nerede olduğunuzu seçin, bu hafta yapacağınız bir şey çıksın.\"",
     ],
   },
@@ -523,5 +565,5 @@ export const TR_RESOURCE_TITLES: readonly string[] = [
   "İşler ve piyasa",
   "Öğrenme ve yapay zekâ",
   "İçerik, gürültü ve topluluk",
-  "6 ve 9. slaytlardaki manşetler",
+  "8 ve 10. slaytlardaki manşetler",
 ];
