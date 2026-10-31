@@ -72,17 +72,7 @@ export const TR_SLIDES: readonly SlideText[] = [
       "DevRelCon Yokohama, Mart 2023. GitHub'dan biri Copilot'un otomatik tamamlamasını gösterdi, sonra \"Hello World\"ü Japoncaya çevirmesini isteyen bir yorum yazdı.",
       "Tepkin: \"Vay canına, bu inanılmaz.\" Heyecanla başla.",
       "Copilot 21 Haziran 2022'den beri herkese açıktı (GitHub blog).",
-      "Geçiş: \"Sonra bunun öğretenleri nasıl etkilediğini gördüm.\"",
-    ],
-  },
-  {
-    act: "1. Gürültü",
-    name: "Şüphe",
-    steps: [{ caption: "\"Yapay zekâ bunu üç saniyede yapabiliyorken ben neden anlatıyorum?\"" }],
-    notes: [
-      "Eğitmenlerin sana anlattıkları: bir kimlik krizi (ekrandaki cümle), sahtekârlık sendromu (yapay zekâ her gün daha cilalı ve kendinden emin konuşuyor), kaybolan geri bildirim (insanlar yorum yazmak yerine bir sohbet penceresine soruyor) ve ilgiyi toplayan AI slop.",
-      "Bir arkadaşından gelen DM. İsim verme. Havada kalsın ve \"Anladım\"dan sonra dur.",
-      "Geçiş: \"O 'üç saniye' tam olarak böyle bir şey.\"",
+      "Geçiş: \"O konferanstan birkaç ay önce de ChatGPT çıkmıştı.\"",
     ],
   },
   {
@@ -127,7 +117,18 @@ export const TR_SLIDES: readonly SlideText[] = [
       "Her manşet gerçek ve kelimesi kelimesine alıntı, bu yüzden İngilizce kaldı. İkisini Türkçeye çevirerek düz bir tonla oku, bıktığın manşetler gibi.",
       "\"go extinct this year\" kısmında dur. Salon gülsün ya da homurdansın.",
       "\"Bunların hiçbiri bu gece saat 11'de yeni bir şey öğrenen junior yazılımcıya yardım etmiyor.\" O yazılımcıyı burada tanıt. Sonda ona geri döneceksin.",
-      "Geçiş: \"Ama bir kısmı doğru. Şu an iş bulmak zor.\"",
+      "Geçiş: \"Sonra bütün bunların öğretenleri nasıl etkilediğini gördüm.\"",
+    ],
+  },
+  {
+    act: "1. Gürültü",
+    name: "Şüphe",
+    steps: [{ caption: "\"Yapay zekâ bunu üç saniyede yapabiliyorken ben neden anlatıyorum?\"" }],
+    notes: [
+      "Eğitmenlerin sana anlattıkları: bir kimlik krizi (ekrandaki cümle), sahtekârlık sendromu (yapay zekâ her gün daha cilalı ve kendinden emin konuşuyor), kaybolan geri bildirim (insanlar yorum yazmak yerine bir sohbet penceresine soruyor) ve ilgiyi toplayan AI slop.",
+      "\"Üç saniye\" ChatGPT slaytına geri bağlanıyor. Bağlantıyı salon kursun.",
+      "Bir arkadaşından gelen DM. İsim verme. Havada kalsın ve \"Anladım\"dan sonra dur.",
+      "Geçiş: \"Yazılımcılar da bunu hissediyor. Şu an iş bulmak zor.\"",
     ],
   },
   {
@@ -151,7 +152,22 @@ export const TR_SLIDES: readonly SlideText[] = [
       "İkinci cümle önemli: İngiltere'de teknolojiyle birlikte tüm iş piyasası zayıf.",
       "Sonraki tıklama: ABD. Düşüş 2022'de, ChatGPT'den önce başladı. Yale Budget Lab, yapay zekânın iş piyasasını bozduğuna dair henüz net bir kanıt bulmuyor.",
       "Adil ol: Stanford, ABD'de en çok etkilenen işlerde 22 ile 25 yaş arası için gerçek bir yapay zekâ etkisi buluyor. \"Çoğunlukla ekonomi\" de.",
-      "Geçiş: \"Durum zor, ama sebebi tek başına yapay zekâ değil. Şimdi iyi haberler.\" Buradan sonra konuşma pozitife dönüyor.",
+      "Geçiş: \"Durum zor, ama sebebi tek başına yapay zekâ değil. Ve yazılımcılar yeni bir araç yüzünden ilk kez tartışmıyor.\"",
+    ],
+  },
+  {
+    act: "1. Gürültü",
+    name: "Geçici heves",
+    steps: [{ text: "Yeni araçlara hep önce \"geçici heves\" dendi" }],
+    notes: [
+      "Tepkiler bu slaytta kendiliğinden açılır. Hâlâ kapalıysa aç.",
+      "Douglas Crockford, \"JavaScript: The Good Parts\" kitabının yazarı. Öğrenciyken San Francisco State Üniversitesi'nde delikli kartlarla program yazıyordu.",
+      "Kampüste iki yol vardı: kartları toplu iş olarak teslim etmek ya da terminalden zaman paylaşımıyla çalışmak. Bilgisayar merkezinin bodrumundaki programcılarla hangisinin daha iyi olduğunu tartışırmış.",
+      "Kartları savunanlar zaman paylaşımına \"a fad\", yani geçici bir heves diyordu. Gerekçeleri disiplindi: programı baştan sona düşünüp kusursuz teslim etmek.",
+      "Crockford'un vardığı sonuç (kendin çevir): \"they had never tried it and they never understood it.\"",
+      "Bağla: \"Yapay zekâ için de aynısını duyacaksınız: Gerçek programlama değil, insan düşünmeyi bırakıyor. Crockford'un sözü hâlâ geçerli. Denemeden yargılamayın.\"",
+      "Geçiş: \"Şimdi iyi haberler. Avrupa'nın hâlâ yazılımcılara ihtiyacı var.\" Buradan sonra konuşma pozitife dönüyor.",
+      "Kaynak: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 Ocak 2010.",
     ],
   },
   {
@@ -167,25 +183,10 @@ export const TR_SLIDES: readonly SlideText[] = [
       { caption: "Daha az tıklanan manşetler" },
     ],
     notes: [
-      "Tepkiler hâlâ kapalıysa yeniden aç.",
       "2025'te AB'de 10,45 milyon bilişim uzmanı var. AB'nin Dijital On Yıl hedefi 2030'a kadar 20 milyon (Eurostat).",
-      "ABD'de yazılım ilanları Şubat 2025'ten bu yana yaklaşık %15 arttı, tüm ilanlar ise %7 düştü (Indeed). Bu artışın %71'i kıdemli pozisyonlardan geliyor.",
+      "ABD'de yazılım ilanları Şubat 2025'ten bu yana yaklaşık %15 arttı, tüm ilanlar ise %7 düştü (Indeed). Bu artışın %71'i senior pozisyonlardan geliyor.",
       "Sonraki tıklama: daha az tıklanan manşetler. Hepsi gerçek.",
-      "Geçiş: \"Yani işler orada. Sık duyduğum diğer korku da yapay zekâyla yazmanın gerçek programlama olmadığı. Bunu her yeni araç için söylediler.\"",
-    ],
-  },
-  {
-    act: "2. Hep kopyaladık",
-    name: "Geçici heves",
-    steps: [{ text: "Yeni araçlara hep önce \"geçici heves\" dendi" }],
-    notes: [
-      "Douglas Crockford, \"JavaScript: The Good Parts\" kitabının yazarı. Öğrenciyken San Francisco State Üniversitesi'nde delikli kartlarla program yazıyordu.",
-      "Kampüste iki yol vardı: kartları toplu iş olarak teslim etmek ya da terminalden zaman paylaşımıyla çalışmak. Bilgisayar merkezinin bodrumundaki programcılarla hangisinin daha iyi olduğunu tartışırmış.",
-      "Kartları savunanlar zaman paylaşımına \"a fad\", yani geçici bir heves diyordu. Gerekçeleri disiplindi: programı baştan sona düşünüp kusursuz teslim etmek.",
-      "Crockford'un vardığı sonuç (kendin çevir): \"they had never tried it and they never understood it.\"",
-      "Bağla: \"Yapay zekâ için de aynısını duyacaksınız: Gerçek programlama değil, insan düşünmeyi bırakıyor. Crockford'un sözü hâlâ geçerli. Denemeden yargılamayın.\"",
-      "Geçiş: \"Denediğinizde de tanıdık gelecek. Kopyala-yapıştırın yeni hâli.\"",
-      "Kaynak: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 Ocak 2010.",
+      "Geçiş: \"Yani işler orada. İşin kendisi de tanıdık geliyor, çünkü yapay zekâ kopyala-yapıştırın yeni hâli.\"",
     ],
   },
   {
@@ -276,6 +277,19 @@ export const TR_SLIDES: readonly SlideText[] = [
       "Asistan önce plan yaptı ve onayını istedi. Sen de izledin. Bir noktada onun mantığına uyan ama sana uymayan bir şey kuruyordu, düzelttin.",
       "Bir saat sonra 19 blog yazısı aktarılmış, çalışan bir siten vardı. Aktarma betiği her yazı için senin onayladığın bilgileri istiyordu, yani bakmadığın hiçbir yazı siteye girmedi.",
       "Kodlama asistanının adını slaytlarda asla söyleme.",
+      "Geçiş: \"O bir saat, prompt'un ötesine geçtiğim için işe yaradı.\"",
+    ],
+  },
+  {
+    act: "3. Direksiyonda",
+    name: "Prompt'un ötesi",
+    steps: [1, 2, 3, 4, 5].map(() => ({ caption: "Prompt'un ötesine geçin" })),
+    notes: [
+      "Her tıklamada bir basamak: prompt, spec, PRD, grill me, steering ve skill'ler.",
+      "Spec, işin ne zaman bitmiş sayılacağını söyler. PRD, işin kimin için olduğunu söyler. Grill me'de roller değişir ve planını ajan sorgular (Matt Pocock'un skill'leri). Steering ve skill'ler kuralları oturumlar arasında taşır.",
+      "Bu konuşma bir grill-me oturumunda planlandı.",
+      "Detaylar: \"7 Tips to Make Your AI Agent More Predictable\" yazın.",
+      "Geçiş: \"Sitemin spec'i de şöyleydi.\"",
     ],
   },
   {
@@ -295,17 +309,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "Döngüyü elini ekrandan geçirerek anlat. Döngüde iki kez sen devreye giriyorsun.",
       "O iki an, \"yapıştırmadan önce cevabı oku\" adımı.",
-    ],
-  },
-  {
-    act: "3. Direksiyonda",
-    name: "Prompt'un ötesi",
-    steps: [1, 2, 3, 4, 5].map(() => ({ caption: "Prompt'un ötesine geçin" })),
-    notes: [
-      "Her tıklamada bir basamak: prompt, spec, PRD, grill me, steering ve skill'ler.",
-      "Spec, işin ne zaman bitmiş sayılacağını söyler. PRD, işin kimin için olduğunu söyler. Grill me'de roller değişir ve planını ajan sorgular (Matt Pocock'un skill'leri). Steering ve skill'ler kuralları oturumlar arasında taşır.",
-      "Bu konuşma bir grill-me oturumunda planlandı.",
-      "Detaylar: \"7 Tips to Make Your AI Agent More Predictable\" yazın.",
+      "Geçiş: \"Bu döngüde kalmak ne kadar öğrendiğinizi de belirliyor.\"",
     ],
   },
   {
@@ -370,15 +374,15 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [{ caption: "Nedenini sorun ve insanlarla konuşun" }],
     notes: [
       "Önce kendin dene. Sonra yapay zekâya bunun neden çalıştığını ve neyin onu bozabileceğini sor. Anthropic çalışmasında en yüksek puanları nedenini soranlar aldı.",
-      "Rahat hissettiğinden daha fazla insanla konuş: ayda bir meetup, her konferansta koridor sohbetleri, her hafta bir kıdemliye bir soru. İhtiyacın olanların çoğu hiçbir yerde yazılı değil.",
+      "Rahat hissettiğinden daha fazla insanla konuş: ayda bir meetup, her konferansta koridor sohbetleri, her hafta bir senior'a bir soru. İhtiyacın olanların çoğu hiçbir yerde yazılı değil.",
       "İş bulmadan önce de bir yol var: spec'i kodun yanında duran açık bir proje ve küçük bir açık kaynak katkısı.",
       "Bu gece: Bir sonraki yan projenden önce bir sayfalık bir spec yaz ve repoya koy.",
     ],
   },
   {
     act: "4. Siz",
-    name: "Kıdemliler",
-    steps: [{ text: "Kıdemliler" }],
+    name: "Senior'lar",
+    steps: [{ text: "Senior'lar" }],
     notes: ["\"Bu işi bir süredir yapıyorsanız, piyasanın şu an aradığı kişi sizsiniz.\""],
   },
   {
@@ -387,7 +391,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     steps: [
       {
         figure: "%69,3",
-        line: "2026 başında ABD'deki yazılım iş ilanlarının %69,3'ü kıdemli pozisyonlardı",
+        line: "2026 başında ABD'deki yazılım iş ilanlarının %69,3'ü senior pozisyonlardı",
         source: "Indeed Hiring Lab, Temmuz 2026",
         ask: "Junior işe almaya devam edin",
       },
@@ -395,16 +399,16 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "Cevaba nasıl ulaştığını söyle. Bir junior'ın kodundan önce spec'ini incele.",
       "Ekip için: Kod incelemesinde önce spec'i iste.",
-      "Yöneticilere: \"Şimdi kimse junior almazsa beş yıl sonra kıdemli kalmaz.\"",
+      "Yöneticilere: \"Şimdi kimse junior almazsa beş yıl sonra senior kalmaz.\"",
     ],
   },
   {
     act: "4. Siz",
-    name: "Kıdemliler ve junior'lar",
-    steps: [{ text: "Bu hafta bir junior'la eşli çalışın" }],
+    name: "Senior'lar ve junior'lar",
+    steps: [{ text: "Bu hafta bir junior'la pair programming yapın" }],
     notes: [
       "Sadece neyi değil, nedenini de açıklayan bir PR yorumu yaz.",
-      "En junior ekip arkadaşınla 30 dakikalık eşli çalışma ayarla.",
+      "En junior ekip arkadaşınla 30 dakikalık bir pair programming oturumu ayarla.",
       "\"Bilmiyorum, birlikte çözelim\" cümlesini yüksek sesle söyle.",
       "Bu ay yaptığın bir hatayı paylaş.",
       "Kodlarını sessizce düzeltme ve \"Google'a bir bak\" deme. Yoksa karşılarına AI slop çıkar.",
@@ -412,15 +416,10 @@ export const TR_SLIDES: readonly SlideText[] = [
   },
   {
     act: "4. Siz",
-    name: "Herkes",
-    steps: [{ text: "Herkes" }],
-    notes: ["\"Bu da hepimiz için, kariyerimizin neresinde olursak olalım.\""],
-  },
-  {
-    act: "4. Siz",
     name: "Birbirimize borcumuz, nabız yoklaması 3",
     steps: [{ text: "Birbirimize ne borçluyuz" }, CHECKIN],
     notes: [
+      "\"Bu da hepimiz için, kariyerimizin neresinde olursak olalım.\"",
       "İnsan yapımı içeriği paylaşarak, parasını ödeyerek ve gelerek destekleyin. \"Bugün burada olmanız da sayılır.\"",
       "\"Bugün koridorda henüz tanımadığınız biriyle konuşun.\"",
       "Sonraki tıklama 3. yoklamayı açar. 30 saniye.",
@@ -488,7 +487,7 @@ export const TR_SLIDES: readonly SlideText[] = [
     notes: [
       "curl, doğrulanan raporlar %15'in üstünden %5'in altına düştükten sonra Ocak 2026'da bug bounty programını kapattı (Daniel Stenberg).",
       "AI slop, kimse bir fikir getirmediğinde ya da sonucu kontrol etmediğinde yapay zekânın ürettiği şeydir.",
-      "18. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
+      "19. slayta bağla: Fikir spec'ti ve çıktıyı sen kontrol ettin.",
     ],
   },
   {
@@ -529,7 +528,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
     label: "Kariyerimin başındayım",
     steps: [
       "Önce kendiniz deneyin. Sonra yapay zekâya bunun neden çalıştığını ve neyin onu bozabileceğini sorun.",
-      "Daha çok insanla konuşun: her hafta bir kıdemliye bir soru, her etkinlikte koridor sohbetleri.",
+      "Daha çok insanla konuşun: her hafta bir senior'a bir soru, her etkinlikte koridor sohbetleri.",
       "Yan projelerinizin spec'ini ya da PRD'sini repoya ekleyin, böylece işe alım yapan biri nasıl düşündüğünüzü okuyabilir.",
       "Bir açık kaynak proje bulun ve net bir açıklamayla küçük bir değişiklik gönderin.",
     ],
@@ -537,7 +536,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
   experienced: {
     label: "Deneyimli bir yazılımcıyım",
     steps: [
-      "Bu hafta en junior ekip arkadaşınızla 30 dakikalık eşli çalışma ayarlayın.",
+      "Bu hafta en junior ekip arkadaşınızla 30 dakikalık bir pair programming oturumu ayarlayın.",
       "Bir sonraki kod incelemenizde kodu okumadan önce spec'i isteyin.",
       "Bir junior size bir şey sorduğunda cevabın yanında onu nasıl bulduğunuzu da gösterin.",
     ],
@@ -545,7 +544,7 @@ export const TR_TAKEAWAYS: Readonly<Record<string, Readonly<{ label: string; ste
   lead: {
     label: "Ekip yönetiyorum ya da işe alım yapıyorum",
     steps: [
-      "Junior almaya devam edin. Kıdemliler junior'lardan yetişir.",
+      "Junior almaya devam edin. Senior'lar junior'lardan yetişir.",
       "Spec'i ya da PRD'yi ekibinizin inceleme sürecine katın.",
       "Yeni gelenlere gerçek problemler ve bunlarla uğraşacak zaman verin.",
     ],
@@ -565,5 +564,5 @@ export const TR_RESOURCE_TITLES: readonly string[] = [
   "İşler ve piyasa",
   "Öğrenme ve yapay zekâ",
   "İçerik, gürültü ve topluluk",
-  "8 ve 10. slaytlardaki manşetler",
+  "7 ve 11. slaytlardaki manşetler",
 ];

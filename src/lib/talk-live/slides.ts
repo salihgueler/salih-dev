@@ -11,8 +11,8 @@ export const TALK_TITLE = "Who teaches the developers when the educators stop?";
 export const CHECKIN_QUESTION = "How do you feel about the future of the software industry?";
 
 /**
- * Real headlines, quoted word for word, for the noise slide (8) and the turn on
- * slide 10. Each was checked against its source page on 29 October 2026.
+ * Real headlines, quoted word for word, for the noise slide (7) and the turn on
+ * slide 11. Each was checked against its source page on 29 October 2026.
  */
 export type Headline = Readonly<{ text: string; outlet: string; date: string; href: string }>;
 
@@ -104,7 +104,7 @@ const SRC = {
 } as const;
 
 /**
- * The 38 slides, in the order of the v7 changes (v6 outline:
+ * The 37 slides, in the order of the v8 changes (v6 outline:
  * who-teaches-the-developers-v6-outline-tr.md). The audience sees one drawing, one line
  * or one number per step; everything else is in `notes`, which only the
  * presenter view and the clicker show.
@@ -172,28 +172,11 @@ export const SLIDES: readonly Slide[] = [
       "DevRelCon Yokohama, March 2023. Someone from GitHub showed Copilot autocomplete, then wrote a comment asking it to translate \"Hello World\" into Japanese.",
       "Your reaction: \"Oh my god, this is incredible.\" Start with the excitement.",
       "Copilot had been generally available since 21 June 2022 (GitHub blog).",
-      "Turn: \"And then I watched what it did to the people who teach.\"",
+      "Turn: \"And a few months before that conference, ChatGPT had come out.\"",
     ],
   },
   {
     number: 5,
-    act: "1. The noise",
-    name: "The doubt",
-    steps: [
-      {
-        kind: "drawing",
-        drawing: "doubt",
-        caption: "\"Why am I explaining this when AI can do it in three seconds?\"",
-      },
-    ],
-    notes: [
-      "Things educators told you: an identity crisis (the line on screen), imposter syndrome (the AI sounds more polished and confident every day), lost feedback (people ask a chat window instead of commenting), and AI slop getting the attention.",
-      "The DM from a friend. Don't name them. Let it hang, and pause after \"I understood.\"",
-      "Segue: \"And this is what 'three seconds' looks like.\"",
-    ],
-  },
-  {
-    number: 6,
     act: "1. The noise",
     name: "Three seconds",
     steps: [false, true].map((answered) => ({
@@ -215,7 +198,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 7,
+    number: 6,
     act: "1. The noise",
     name: "The noise is literal",
     steps: [
@@ -236,7 +219,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 8,
+    number: 7,
     act: "1. The noise",
     name: "The noise",
     steps: [{ kind: "drawing", drawing: "headlines-noise", caption: "The noise" }],
@@ -244,7 +227,25 @@ export const SLIDES: readonly Slide[] = [
       "Every headline is real and quoted word for word. Read two of them out loud, flatly, like headlines you are tired of.",
       "Pause on \"go extinct this year\". Let the room laugh or groan.",
       "\"None of these is helping the junior developer learning something new at 11pm tonight.\" Introduce that developer here. You come back to them at the end.",
-      "Turn: \"Some of it is true, though. Finding a job is hard right now.\"",
+      "Turn: \"And then I watched what all this did to the people who teach.\"",
+    ],
+  },
+  {
+    number: 8,
+    act: "1. The noise",
+    name: "The doubt",
+    steps: [
+      {
+        kind: "drawing",
+        drawing: "doubt",
+        caption: "\"Why am I explaining this when AI can do it in three seconds?\"",
+      },
+    ],
+    notes: [
+      "Things educators told you: an identity crisis (the line on screen), imposter syndrome (the AI sounds more polished and confident every day), lost feedback (people ask a chat window instead of commenting), and AI slop getting the attention.",
+      "\"Three seconds\" points back to the ChatGPT slide. Let the room make the link.",
+      "The DM from a friend. Don't name them. Let it hang, and pause after \"I understood.\"",
+      "Turn: \"Developers feel it too. Finding a job is hard right now.\"",
     ],
   },
   {
@@ -276,11 +277,27 @@ export const SLIDES: readonly Slide[] = [
       "The second sentence matters: the whole UK job market is weak, not only tech.",
       "Next click: the US. The drop started in 2022, before ChatGPT. Yale's Budget Lab finds no clear evidence yet that AI is causing labor market disruption.",
       "Be fair: Stanford finds a real AI signal for 22 to 25 year olds in the most exposed US jobs. Say \"mostly the economy\".",
-      "Turn: \"It's hard, and AI alone isn't the reason. Now the good news.\" From here the talk turns positive.",
+      "Turn: \"It's hard, and AI alone isn't the reason. And this isn't the first time developers have argued about a new tool.\"",
     ],
   },
   {
     number: 10,
+    act: "1. The noise",
+    name: "A fad",
+    steps: [{ kind: "statement", text: "New tools always get called a fad first" }],
+    notes: [
+      "Reactions come back on with this slide. Switch them on if they are still off.",
+      "Douglas Crockford, author of \"JavaScript: The Good Parts\". As a student at San Francisco State University he wrote programs on punched cards.",
+      "The campus had two ways to work: hand in a batch of cards, or use timesharing from a Teletype terminal. He argued with the programmers in the computer center basement about which was better.",
+      "The batch side called timesharing a fad. Their reason was discipline: think the whole program through and hand in a flawless one.",
+      "His conclusion: \"they had never tried it and they never understood it.\"",
+      "Link it: \"You'll hear the same about AI: it isn't real programming, and you stop thinking. Crockford's point still holds. Try it before you judge it.\"",
+      "Turn: \"Now the good news. Europe still needs developers.\" From here the talk turns positive.",
+      "Source: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 January 2010.",
+    ],
+  },
+  {
+    number: 11,
     act: "1. The noise",
     name: "Europe still needs us",
     steps: [
@@ -295,26 +312,10 @@ export const SLIDES: readonly Slide[] = [
       { kind: "drawing", drawing: "headlines-quiet", caption: "The headlines that get fewer clicks" },
     ],
     notes: [
-      "Switch reactions back on if they are still off.",
       "10.45 million ICT specialists in the EU in 2025. The EU's Digital Decade goal is 20 million by 2030 (Eurostat).",
       "In the US, software postings are up about 15% since February 2025, while all postings fell 7% (Indeed). 71% of that growth is senior roles.",
       "Next click: the headlines that get fewer clicks. All real.",
-      "Turn: \"So the jobs are there. The other fear I hear is that AI isn't real programming. People said that about every new tool.\"",
-    ],
-  },
-  {
-    number: 11,
-    act: "2. We always copy-pasted",
-    name: "A fad",
-    steps: [{ kind: "statement", text: "New tools always get called a fad first" }],
-    notes: [
-      "Douglas Crockford, author of \"JavaScript: The Good Parts\". As a student at San Francisco State University he wrote programs on punched cards.",
-      "The campus had two ways to work: hand in a batch of cards, or use timesharing from a Teletype terminal. He argued with the programmers in the computer center basement about which was better.",
-      "The batch side called timesharing a fad. Their reason was discipline: think the whole program through and hand in a flawless one.",
-      "His conclusion: \"they had never tried it and they never understood it.\"",
-      "Link it: \"You'll hear the same about AI: it isn't real programming, and you stop thinking. Crockford's point still holds. Try it before you judge it.\"",
-      "Turn: \"And once you try it, it feels familiar. It's copy-paste in a new form.\"",
-      "Source: \"Crockford on JavaScript, Volume One: The Early Years\", Yahoo! YUI Theater, 25 January 2010.",
+      "Turn: \"So the jobs are there. And the work itself feels familiar, because AI is copy-paste in a new form.\"",
     ],
   },
   {
@@ -426,31 +427,11 @@ export const SLIDES: readonly Slide[] = [
       "The assistant made a plan and asked for your approval. You watched it. At one point it was building something that made sense to it but not to you, and you corrected it.",
       "An hour later you had a working site with 19 blog posts imported. The import script required metadata you had reviewed for each post, so nothing went in unread.",
       "Never name the coding assistant on the slides.",
+      "Turn: \"That hour worked because I went beyond a prompt.\"",
     ],
   },
   {
     number: 18,
-    act: "3. The driver's seat",
-    name: "What the spec did",
-    steps: [{ kind: "drawing", drawing: "spec", caption: "Write the spec before the code" }],
-    notes: [
-      "Goals and non-goals before any code. Rules written as MUST and SHOULD NOT. The agent plans first and asks for approval.",
-      "\"Your next side project, write these three things first.\"",
-      "\"We're software engineers. Whatever we build is our responsibility.\"",
-    ],
-  },
-  {
-    number: 19,
-    act: "3. The driver's seat",
-    name: "Driver's seat loop",
-    steps: [{ kind: "drawing", drawing: "loop", caption: "Stay in the driver's seat" }],
-    notes: [
-      "Walk the loop with your hand on the screen. You appear twice in it.",
-      "Those two moments are the \"read the answer before pasting\" step.",
-    ],
-  },
-  {
-    number: 20,
     act: "3. The driver's seat",
     name: "Beyond prompting",
     steps: [1, 2, 3, 4, 5].map((reveal) => ({
@@ -464,6 +445,29 @@ export const SLIDES: readonly Slide[] = [
       "A spec says what done means. A PRD says who it is for. Grill me turns the agent around so it questions your plan (Matt Pocock's skills). Steering and skills keep the rules between sessions.",
       "This talk was planned in a grill-me session.",
       "Details: your post \"7 Tips to Make Your AI Agent More Predictable\".",
+      "Turn: \"Here's what the spec for my site looked like.\"",
+    ],
+  },
+  {
+    number: 19,
+    act: "3. The driver's seat",
+    name: "What the spec did",
+    steps: [{ kind: "drawing", drawing: "spec", caption: "Write the spec before the code" }],
+    notes: [
+      "Goals and non-goals before any code. Rules written as MUST and SHOULD NOT. The agent plans first and asks for approval.",
+      "\"Your next side project, write these three things first.\"",
+      "\"We're software engineers. Whatever we build is our responsibility.\"",
+    ],
+  },
+  {
+    number: 20,
+    act: "3. The driver's seat",
+    name: "Driver's seat loop",
+    steps: [{ kind: "drawing", drawing: "loop", caption: "Stay in the driver's seat" }],
+    notes: [
+      "Walk the loop with your hand on the screen. You appear twice in it.",
+      "Those two moments are the \"read the answer before pasting\" step.",
+      "Turn: \"Staying in that loop also decides how much you learn.\"",
     ],
   },
   {
@@ -586,23 +590,17 @@ export const SLIDES: readonly Slide[] = [
   {
     number: 30,
     act: "4. You",
-    name: "Everyone",
-    steps: [{ kind: "statement", text: "Everyone" }],
-    notes: ["\"And this one is for all of us, wherever we are in our careers.\""],
-  },
-  {
-    number: 31,
-    act: "4. You",
     name: "What we owe each other, check-in 3",
     steps: [{ kind: "statement", text: "What we owe each other" }, { kind: "checkin", checkin: 3 }],
     notes: [
+      "\"And this one is for all of us, wherever we are in our careers.\"",
       "Support human-made content: share it, pay for it, show up. \"You showing up today counts.\"",
       "\"Today, talk to one person in the hallway you don't know yet.\"",
       "Next click opens check-in 3. 30 seconds.",
     ],
   },
   {
-    number: 32,
+    number: 31,
     act: "5. The educators are back",
     name: "Educators and content creators",
     steps: [{ kind: "statement", text: "What about educators and content creators?" }],
@@ -614,7 +612,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 33,
+    number: 32,
     act: "5. The educators are back",
     name: "What still lands",
     steps: [{ kind: "drawing", drawing: "formats", caption: "What still lands" }],
@@ -627,7 +625,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 34,
+    number: 33,
     act: "5. The educators are back",
     name: "People who teach",
     steps: [{ kind: "statement", text: "Teach how you decide and debug" }],
@@ -637,7 +635,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 35,
+    number: 34,
     act: "5. The educators are back",
     name: "Local content",
     steps: [
@@ -658,7 +656,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 36,
+    number: 35,
     act: "5. The educators are back",
     name: "AI slop",
     steps: [
@@ -674,11 +672,11 @@ export const SLIDES: readonly Slide[] = [
     notes: [
       "curl ended its bug bounty in January 2026, after confirmed reports fell from over 15% to under 5% (Daniel Stenberg).",
       "Slop is what AI produces when nobody brought an idea or checked the result.",
-      "Link to slide 18: the spec was the idea, and you checked the output.",
+      "Link to slide 19: the spec was the idea, and you checked the output.",
     ],
   },
   {
-    number: 37,
+    number: 36,
     act: "Close",
     name: "What I know, and what I don't",
     steps: [{ kind: "statement", text: "What I know, and what I don't" }],
@@ -690,7 +688,7 @@ export const SLIDES: readonly Slide[] = [
     ],
   },
   {
-    number: 38,
+    number: 37,
     act: "Close",
     name: "Check-in 4, before and after",
     steps: [{ kind: "checkin", checkin: 4 }, { kind: "compare" }],
@@ -785,7 +783,7 @@ export function slidesFor(lang: Lang): readonly Slide[] {
 }
 
 /** The position from which phones show the takeaway cards (after check-in 4). */
-export const TAKEAWAYS_FROM = { slide: 38, step: 1 } as const;
+export const TAKEAWAYS_FROM = { slide: 37, step: 1 } as const;
 
 export type Takeaway = Readonly<{ id: string; label: string; steps: readonly string[] }>;
 
@@ -912,7 +910,7 @@ export const RESOURCES: readonly ResourceGroup[] = [
     ],
   },
   {
-    title: "The headlines on slides 8 and 10",
+    title: "The headlines on slides 7 and 11",
     items: [...NOISE_HEADLINES, ...QUIET_HEADLINES].map((h) => ({
       label: `${h.text} (${h.outlet}, ${h.date})`,
       href: h.href,
