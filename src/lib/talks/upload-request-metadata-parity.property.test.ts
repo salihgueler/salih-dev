@@ -289,7 +289,11 @@ function repositoryCandidate(
     eventUrl: metadata.eventUrl,
     eventTypes: metadata.eventTypes,
     tags: metadata.tags,
-    slides: slidePath,
+    // The repository rule the upload contract mirrors: a talk with a
+    // presentation page has no `slides` value at all.
+    ...(metadata.presentation === undefined
+      ? { slides: slidePath }
+      : { presentation: metadata.presentation }),
     videoUrl: metadata.videoUrl,
     sourceCodeUrl: metadata.sourceCodeUrl,
     draft: metadata.draft,
@@ -315,7 +319,10 @@ function toExpectedFrontmatter(talk: NormalizedTalk): TalkFrontmatter {
 
   const common = {
     ...withTags,
-    slides: talk.slidePath,
+    ...(talk.slidePath === null ? {} : { slides: talk.slidePath }),
+    ...(talk.presentationPath === null
+      ? {}
+      : { presentation: talk.presentationPath }),
     draft: talk.draft,
   };
 
@@ -338,6 +345,7 @@ function apiRoundTripIssueCount(metadata: MetadataPayload): number {
     "date",
     "location",
     "eventUrl",
+    "presentation",
     "videoUrl",
     "sourceCodeUrl",
   ];

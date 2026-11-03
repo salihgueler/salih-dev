@@ -67,7 +67,7 @@ const talksStructuredData = {
       "@type": "ListItem",
       position: index + 1,
       name: card.title,
-      url: card.slidePublicUrl,
+      url: card.slidePublicUrl ?? card.presentationPublicUrl,
       ...(card.topicTags.length === 0
         ? {}
         : { keywords: card.topicTags.map((tag) => tag.label) }),

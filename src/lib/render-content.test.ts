@@ -155,6 +155,54 @@ test("drops a record whose deck is absent instead of erroring", async () => {
   assert.equal(published[0].title, "Present talk");
 });
 
+test("renders a presentation talk, which owns no deck, alongside deck talks", async () => {
+  const deckTalk = storedRecord(DECK_A, "Deck talk", "2026-06-18");
+  const title = "Presentation talk";
+  const date = "2026-10-31";
+  const identity = deriveTalkIdentity(date, title);
+  const recordKey = deriveTalkRecordKey(identity);
+  const presentationRecord = parseApiTalkRecord({
+    schemaVersion: 1,
+    talkIdentity: identity,
+    recordKey,
+    createdAt: "2026-11-03T00:00:00.000Z",
+    updatedAt: "2026-11-03T00:00:00.000Z",
+    frontmatter: {
+      title,
+      eventName: "Example Conference",
+      date,
+      location: "Trabzon, Türkiye",
+      eventUrl: "https://conference.example/talk",
+      eventTypes: ["Conference", "Session"],
+      tags: ["AI Agents"],
+      presentation: "/talks/who-teaches-the-developers/",
+      draft: false,
+    },
+  });
+  assert.ok(presentationRecord !== null);
+  const presentationKey = `talks/records/${recordKey}.json`;
+  const objects = new Map<string, string>([
+    [deckTalk.key, deckTalk.body],
+    [presentationKey, serializeApiTalkRecord(presentationRecord)],
+    [`talks/decks/${DECK_A}.pdf`, "unused"],
+  ]);
+  const { client, store } = stubClient(objects);
+
+  const published = await resolvePublishedTalksFromS3(client, BUCKET);
+
+  assert.deepEqual(
+    published.map((talk) => talk.title),
+    ["Presentation talk", "Deck talk"],
+  );
+  const shown = published[0];
+  assert.equal(shown.slidePath, null);
+  assert.equal(shown.slideFilePath, null);
+  assert.equal(shown.presentationPath, "/talks/who-teaches-the-developers/");
+  for (const key of store.sentGets) {
+    assert.ok(!key.startsWith("talks/decks/"), `read deck ${key}`);
+  }
+});
+
 test("renders the empty archive when no records exist", async () => {
   const { client } = stubClient(new Map());
   const published = await resolvePublishedTalksFromS3(client, BUCKET);

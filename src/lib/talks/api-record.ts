@@ -24,21 +24,51 @@ export type ApiTalkDeckFacts = Readonly<{
   pageCount: number;
 }>;
 
-/** Versioned, self-consistent record stored beneath `talks/records/`. */
-export type ApiTalkRecord = Readonly<{
+type ApiTalkRecordBase = Readonly<{
   schemaVersion: typeof API_TALK_RECORD_SCHEMA_VERSION;
   talkIdentity: TalkIdentity;
   recordKey: TalkRecordKey;
-  deckId: DeckId;
-  deck: ApiTalkDeckFacts;
   createdAt: string;
   updatedAt: string;
   frontmatter: TalkFrontmatter;
 }>;
 
+/** Record whose talk is presented by one approved PDF deck. */
+export type ApiDeckTalkRecord = ApiTalkRecordBase &
+  Readonly<{
+    deckId: DeckId;
+    deck: ApiTalkDeckFacts;
+  }>;
+
+/**
+ * Record whose talk is presented by one page on this site. It owns no deck, so
+ * it carries neither `deckId` nor `deck`, and its frontmatter has
+ * `presentation` instead of `slides`.
+ */
+export type ApiPresentationTalkRecord = ApiTalkRecordBase;
+
+/** Versioned, self-consistent record stored beneath `talks/records/`. */
+export type ApiTalkRecord = ApiDeckTalkRecord | ApiPresentationTalkRecord;
+
+/** Narrows a record to the variant that owns an approved deck. */
+export function isDeckTalkRecord(
+  record: ApiTalkRecord,
+): record is ApiDeckTalkRecord {
+  return Object.hasOwn(record, "deckId");
+}
+
 type UnknownRecord = Readonly<Record<string, unknown>>;
 
-const TOP_LEVEL_FIELDS = [
+const PRESENTATION_TOP_LEVEL_FIELDS = [
+  "schemaVersion",
+  "talkIdentity",
+  "recordKey",
+  "createdAt",
+  "updatedAt",
+  "frontmatter",
+] as const;
+
+const DECK_TOP_LEVEL_FIELDS = [
   "schemaVersion",
   "talkIdentity",
   "recordKey",
@@ -51,15 +81,24 @@ const TOP_LEVEL_FIELDS = [
 
 const DECK_FIELDS = ["byteLength", "pageCount"] as const;
 
-const REQUIRED_FRONTMATTER_FIELDS = [
+const COMMON_REQUIRED_FRONTMATTER_FIELDS = [
   "title",
   "eventName",
   "date",
   "location",
   "eventUrl",
   "eventTypes",
-  "slides",
   "draft",
+] as const;
+
+const DECK_REQUIRED_FRONTMATTER_FIELDS = [
+  ...COMMON_REQUIRED_FRONTMATTER_FIELDS,
+  "slides",
+] as const;
+
+const PRESENTATION_REQUIRED_FRONTMATTER_FIELDS = [
+  ...COMMON_REQUIRED_FRONTMATTER_FIELDS,
+  "presentation",
 ] as const;
 
 const OPTIONAL_FRONTMATTER_FIELDS = [
@@ -137,9 +176,14 @@ function normalizedFrontmatter(talk: NormalizedTalk): TalkFrontmatter {
           tags: Object.freeze(talk.tags.map((tag) => tag.label)),
         };
 
+  // Exactly one of the two sits where `slides` always sat, so an existing deck
+  // record still produces byte-identical JSON.
   const withSlides = {
     ...withTags,
-    slides: talk.slidePath,
+    ...(talk.slidePath === null ? {} : { slides: talk.slidePath }),
+    ...(talk.presentationPath === null
+      ? {}
+      : { presentation: talk.presentationPath }),
     draft: talk.draft,
   };
 
@@ -166,6 +210,7 @@ function frontmatterEquals(
     left.location !== right.location ||
     left.eventUrl !== right.eventUrl ||
     left.slides !== right.slides ||
+    left.presentation !== right.presentation ||
     left.draft !== right.draft ||
     left.videoUrl !== right.videoUrl ||
     left.sourceCodeUrl !== right.sourceCodeUrl ||
@@ -230,7 +275,10 @@ function freezeFrontmatter(frontmatter: TalkFrontmatter): TalkFrontmatter {
 
   const withSlides = {
     ...withTags,
-    slides: frontmatter.slides,
+    ...(frontmatter.slides === undefined ? {} : { slides: frontmatter.slides }),
+    ...(frontmatter.presentation === undefined
+      ? {}
+      : { presentation: frontmatter.presentation }),
     draft: frontmatter.draft,
   };
 
@@ -252,19 +300,29 @@ function freezeFrontmatter(frontmatter: TalkFrontmatter): TalkFrontmatter {
  * all rejected rather than repaired.
  */
 export function parseApiTalkRecord(value: unknown): ApiTalkRecord | null {
-  if (!isRecord(value) || !hasExactFields(value, TOP_LEVEL_FIELDS)) {
+  if (!isRecord(value)) return null;
+
+  // The variant is decided by the presence of `deckId`; each variant then has
+  // its own exact top-level and frontmatter field sets, so a record can never
+  // carry both a deck and a presentation page.
+  const hasDeck = Object.hasOwn(value, "deckId");
+  if (
+    !hasExactFields(
+      value,
+      hasDeck ? DECK_TOP_LEVEL_FIELDS : PRESENTATION_TOP_LEVEL_FIELDS,
+    )
+  ) {
     return null;
   }
 
-  const deck = value.deck;
   const frontmatter = value.frontmatter;
   if (
-    !isRecord(deck) ||
-    !hasExactFields(deck, DECK_FIELDS) ||
     !isRecord(frontmatter) ||
     !hasExactFields(
       frontmatter,
-      REQUIRED_FRONTMATTER_FIELDS,
+      hasDeck
+        ? DECK_REQUIRED_FRONTMATTER_FIELDS
+        : PRESENTATION_REQUIRED_FRONTMATTER_FIELDS,
       OPTIONAL_FRONTMATTER_FIELDS,
     )
   ) {
@@ -276,15 +334,6 @@ export function parseApiTalkRecord(value: unknown): ApiTalkRecord | null {
     typeof value.talkIdentity !== "string" ||
     typeof value.recordKey !== "string" ||
     !isTalkRecordKey(value.recordKey) ||
-    typeof value.deckId !== "string" ||
-    !isDeckId(value.deckId) ||
-    typeof deck.byteLength !== "number" ||
-    !Number.isInteger(deck.byteLength) ||
-    deck.byteLength < DECK_MIN_BYTES ||
-    deck.byteLength > DECK_MAX_BYTES ||
-    typeof deck.pageCount !== "number" ||
-    !Number.isInteger(deck.pageCount) ||
-    deck.pageCount < 1 ||
     !isCanonicalTimestamp(value.createdAt) ||
     !isCanonicalTimestamp(value.updatedAt) ||
     value.createdAt > value.updatedAt
@@ -305,25 +354,80 @@ export function parseApiTalkRecord(value: unknown): ApiTalkRecord | null {
     !frontmatterEquals(frontmatter, canonicalFrontmatter) ||
     !isRoundTripSafeFrontmatter(canonicalFrontmatter) ||
     value.talkIdentity !== talkIdentity ||
-    value.recordKey !== deriveTalkRecordKey(talkIdentity) ||
+    value.recordKey !== deriveTalkRecordKey(talkIdentity)
+  ) {
+    return null;
+  }
+
+  const base = {
+    schemaVersion: API_TALK_RECORD_SCHEMA_VERSION,
+    talkIdentity,
+    recordKey: value.recordKey,
+  };
+  const timestamps = {
+    createdAt: value.createdAt,
+    updatedAt: value.updatedAt,
+    frontmatter: freezeFrontmatter(canonicalFrontmatter),
+  };
+
+  if (!hasDeck) {
+    return Object.freeze({ ...base, ...timestamps });
+  }
+
+  const deck = value.deck;
+  if (
+    !isRecord(deck) ||
+    !hasExactFields(deck, DECK_FIELDS) ||
+    typeof value.deckId !== "string" ||
+    !isDeckId(value.deckId) ||
+    typeof deck.byteLength !== "number" ||
+    !Number.isInteger(deck.byteLength) ||
+    deck.byteLength < DECK_MIN_BYTES ||
+    deck.byteLength > DECK_MAX_BYTES ||
+    typeof deck.pageCount !== "number" ||
+    !Number.isInteger(deck.pageCount) ||
+    deck.pageCount < 1 ||
     canonicalFrontmatter.slides !== deckSlidePath(value.deckId)
   ) {
     return null;
   }
 
+  // Field order matches the stored JSON of every existing deck record.
   return Object.freeze({
-    schemaVersion: API_TALK_RECORD_SCHEMA_VERSION,
-    talkIdentity,
-    recordKey: value.recordKey,
+    ...base,
     deckId: value.deckId,
     deck: Object.freeze({
       byteLength: deck.byteLength,
       pageCount: deck.pageCount,
     }),
-    createdAt: value.createdAt,
-    updatedAt: value.updatedAt,
-    frontmatter: freezeFrontmatter(canonicalFrontmatter),
+    ...timestamps,
   });
+}
+
+/**
+ * Builds a new record for a talk presented by one page on this site. The
+ * frontmatter must already be normalized and carry `presentation`; the result
+ * is parsed back so only a valid, canonical record is ever returned.
+ */
+export function createPresentationTalkRecord(
+  frontmatter: TalkFrontmatter,
+  now: Date,
+): ApiPresentationTalkRecord | null {
+  if (frontmatter.presentation === undefined) return null;
+  if (frontmatter.slides !== undefined) return null;
+
+  const talkIdentity = deriveTalkIdentity(frontmatter.date, frontmatter.title);
+  const timestamp = now.toISOString();
+  const parsed = parseApiTalkRecord({
+    schemaVersion: API_TALK_RECORD_SCHEMA_VERSION,
+    talkIdentity,
+    recordKey: deriveTalkRecordKey(talkIdentity),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    frontmatter,
+  });
+
+  return parsed === null || isDeckTalkRecord(parsed) ? null : parsed;
 }
 
 function requireApiTalkRecord(record: ApiTalkRecord): ApiTalkRecord {
@@ -361,7 +465,12 @@ export function toTalkFrontmatterDocument(record: ApiTalkRecord): string {
     ...(frontmatter.tags === undefined
       ? []
       : ["tags:", ...frontmatter.tags.map((tag) => `  - ${quoted(tag)}`)]),
-    `slides: ${quoted(frontmatter.slides)}`,
+    ...(frontmatter.slides === undefined
+      ? []
+      : [`slides: ${quoted(frontmatter.slides)}`]),
+    ...(frontmatter.presentation === undefined
+      ? []
+      : [`presentation: ${quoted(frontmatter.presentation)}`]),
   ];
 
   if (frontmatter.videoUrl !== undefined) {

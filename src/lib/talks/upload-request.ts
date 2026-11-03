@@ -17,7 +17,10 @@ import { normalizeTalkCandidate } from "./validation.js";
 /** Members accepted by the one code-owned talk upload request contract. */
 export const TALK_UPLOAD_REQUEST_FIELDS = ["metadata", "replaces"] as const;
 
-/** Approved talk fields callers may supply; `slides` is always code-derived. */
+/**
+ * Approved talk fields callers may supply. `slides` is always code-derived;
+ * `presentation` names one page on this site and replaces the deck entirely.
+ */
 export const TALK_UPLOAD_METADATA_FIELDS = [
   "title",
   "eventName",
@@ -26,6 +29,7 @@ export const TALK_UPLOAD_METADATA_FIELDS = [
   "eventUrl",
   "eventTypes",
   "tags",
+  "presentation",
   "videoUrl",
   "sourceCodeUrl",
   "draft",
@@ -153,6 +157,7 @@ function roundTripTextIssues(metadata: UnknownRecord): UploadIssue[] {
     "date",
     "location",
     "eventUrl",
+    "presentation",
     "videoUrl",
     "sourceCodeUrl",
   ];
@@ -199,7 +204,11 @@ function metadataCandidate(
     eventUrl: metadata.eventUrl,
     eventTypes: metadata.eventTypes,
     tags: metadata.tags,
-    slides: slidePath,
+    // A talk presented by a page on this site has no deck, so the code-derived
+    // slide path is only injected when `presentation` is absent.
+    ...(metadata.presentation === undefined
+      ? { slides: slidePath }
+      : { presentation: metadata.presentation }),
     videoUrl: metadata.videoUrl,
     sourceCodeUrl: metadata.sourceCodeUrl,
     draft: metadata.draft,
@@ -238,7 +247,10 @@ function toFrontmatter(
 
   const common = {
     ...withTags,
-    slides: normalized.slidePath,
+    ...(normalized.slidePath === null ? {} : { slides: normalized.slidePath }),
+    ...(normalized.presentationPath === null
+      ? {}
+      : { presentation: normalized.presentationPath }),
     draft: normalized.draft,
   };
 
@@ -398,6 +410,24 @@ export function parseTalkUploadRequest(
     ? parseReplacement(body.replaces)
     : Object.freeze({ replacement: null, issues: Object.freeze([]) });
   issues.push(...parsedReplacement.issues);
+
+  // A presentation talk is stored directly by the start request, with no deck
+  // upload to stage, so it cannot replace an existing record. Remove the old
+  // record first, then create the new one.
+  if (
+    parsedMetadata.metadata?.presentation !== undefined &&
+    hasOwn(body, "replaces")
+  ) {
+    issues.push(
+      Object.freeze({
+        code: "unsupported_member" as const,
+        path: "metadata" as const,
+        member: "presentation",
+        message:
+          "metadata.presentation cannot be combined with replaces; remove the existing record first",
+      }),
+    );
+  }
 
   if (
     parsedMetadata.metadata !== null &&

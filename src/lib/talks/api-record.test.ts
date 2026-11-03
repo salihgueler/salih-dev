@@ -3,9 +3,12 @@ import test from "node:test";
 
 import {
   API_TALK_RECORD_SCHEMA_VERSION,
+  createPresentationTalkRecord,
+  isDeckTalkRecord,
   parseApiTalkRecord,
   serializeApiTalkRecord,
   toTalkFrontmatterDocument,
+  type ApiDeckTalkRecord,
   type ApiTalkRecord,
 } from "./api-record.js";
 import { deckSlidePath, type DeckId } from "./deck.js";
@@ -17,7 +20,10 @@ import type { TalkFrontmatter } from "./model.js";
 
 const DECK_ID = "0f9c8c46-2f1e-4a5b-9d3e-71b0d2c9a4e8" as DeckId;
 
-function validRecord(includeVideo = true, includeSourceCode = true): ApiTalkRecord {
+function validRecord(
+  includeVideo = true,
+  includeSourceCode = true,
+): ApiDeckTalkRecord {
   const required = {
     title: 'Building "agent-ready" static websites',
     eventName: "Developer's Conference",
@@ -61,7 +67,7 @@ test("parses a complete, normalized, self-consistent API talk record", () => {
   const parsed = parseApiTalkRecord(source);
 
   assert.deepEqual(parsed, source);
-  assert.ok(parsed !== null);
+  assert.ok(parsed !== null && isDeckTalkRecord(parsed));
   assert.ok(Object.isFrozen(parsed));
   assert.ok(Object.isFrozen(parsed.deck));
   assert.ok(Object.isFrozen(parsed.frontmatter));

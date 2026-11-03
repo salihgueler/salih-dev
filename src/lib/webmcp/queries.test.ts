@@ -43,6 +43,7 @@ function talk(id: string, overrides: Partial<IndexedTalk> = {}): IndexedTalk {
     eventTypes: ["Conference"],
     topics: [],
     slidesUrl: `https://salih.dev/talks/slides/${id}.pdf`,
+    presentationUrl: null,
     videoUrl: null,
     sourceCodeUrl: null,
     ...overrides,

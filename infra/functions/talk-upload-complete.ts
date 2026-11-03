@@ -614,11 +614,17 @@ export const handler: Handler<
 
   try {
     await removePendingObjects(bucket, deckId, modules);
-    if (previous !== null && previous.record.deckId !== deckId) {
+    // A replaced presentation talk owns no deck, so there is nothing to
+    // supersede.
+    const previousDeckId =
+      previous !== null && "deckId" in previous.record
+        ? previous.record.deckId
+        : null;
+    if (previousDeckId !== null && previousDeckId !== deckId) {
       await s3.send(
         new DeleteObjectCommand({
           Bucket: bucket,
-          Key: modules.approvedDeckKey(previous.record.deckId),
+          Key: modules.approvedDeckKey(previousDeckId),
         }),
       );
     }

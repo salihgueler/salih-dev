@@ -344,7 +344,8 @@ test("configures isolated talk functions, environments, and one-month logs", () 
       path: "/ContentApi/TalkUploadStartFunction/Resource",
       logPath: "/ContentApi/TalkUploadStartLogs/Resource",
       memory: 256,
-      publisher: false,
+      // Publishes a presentation talk directly (no deck to complete).
+      publisher: true,
       timeout: 10,
     },
     {
@@ -528,13 +529,22 @@ test("grants each talk handler only its task-scoped actions and prefixes", () =>
     delivery,
     "/ContentApi/TalkUploadStartFunction/ServiceRole/DefaultPolicy/Resource",
   );
-  assert.equal(start.length, 3);
+  // The start request publishes a presentation talk itself, so it can store a
+  // record, invalidate the Talks routes, and (during the rollout) start the
+  // publisher build, exactly like upload completion.
+  assert.equal(start.length, 5);
   assertStatement(start[0], ["s3:ListBucket"], "ContentBucket");
   assert.deepEqual(start[0].Condition, {
     StringLike: { "s3:prefix": ["talks/records/*"] },
   });
   assertStatement(start[1], ["s3:PutObject"], "/talks/pending/*");
-  assertStatement(start[2], ["s3:GetObject"], "/talks/records/*");
+  assertStatement(
+    start[2],
+    ["s3:GetObject", "s3:PutObject"],
+    "/talks/records/*",
+  );
+  assertStatement(start[3], ["cloudfront:CreateInvalidation"], "distribution/");
+  assertStatement(start[4], ["codebuild:StartBuild"], "Publisher");
 
   const completion = policyStatements(
     delivery,

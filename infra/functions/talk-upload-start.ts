@@ -14,12 +14,17 @@ import type {
 } from "aws-lambda";
 
 import {
+  invalidateDynamicPaths,
   isExpectedEditor,
   isRequestBodyTooLarge,
   jsonResponse,
+  logTalkStoreChange,
   MAX_JSON_BODY_BYTES,
+  maybeStartPublisherBuild,
   parseStrongEntityTag,
   requestBody,
+  TALK_LOG_ACTIONS,
+  TALKS_DYNAMIC_PATHS,
 } from "./content-api-shared";
 import type { ApiTalkRecord } from "../../src/lib/talks/api-record.js" with {
   "resolution-mode": "import",
@@ -309,6 +314,107 @@ async function resolveRequest(
   return Object.freeze({ ok: true, recordKey, request });
 }
 
+function isS3Status(error: unknown, statusCode: number): boolean {
+  return (
+    error instanceof S3ServiceException &&
+    error.$metadata.httpStatusCode === statusCode
+  );
+}
+
+/**
+ * Stores one new presentation record with `If-None-Match: *`, then issues the
+ * same scoped Talks invalidation (and, during the rollout, the same publisher
+ * build) as upload completion, and answers like completion does.
+ */
+async function storePresentationRecord(
+  event: APIGatewayProxyEventV2WithIAMAuthorizer,
+  bucket: string,
+  metadata: TalkFrontmatter,
+  recordKey: TalkRecordKey,
+): Promise<APIGatewayProxyStructuredResultV2> {
+  const { createPresentationTalkRecord, serializeApiTalkRecord } =
+    await import("../../src/lib/talks/api-record.js");
+
+  let body: string;
+  let talkIdentity: string;
+  try {
+    const record = createPresentationTalkRecord(metadata, new Date());
+    if (record === null || record.recordKey !== recordKey) {
+      throw new Error("Presentation talk record is inconsistent");
+    }
+    body = serializeApiTalkRecord(record);
+    talkIdentity = record.talkIdentity;
+  } catch {
+    console.error("Validated presentation talk record could not be built");
+    return jsonResponse(500, { error: "talk_upload_failed" });
+  }
+
+  let recordVersion: string;
+  try {
+    const stored = await s3.send(
+      new PutObjectCommand({
+        Body: body,
+        Bucket: bucket,
+        CacheControl: "no-store",
+        ContentType: "application/json; charset=utf-8",
+        IfNoneMatch: "*",
+        Key: recordObjectKey(recordKey),
+      }),
+    );
+    if (stored.ETag === undefined) {
+      throw new Error("Stored API talk record has no entity tag");
+    }
+    recordVersion = stored.ETag;
+  } catch (error: unknown) {
+    if (isS3Status(error, 412)) {
+      return jsonResponse(409, { error: "talk_identity_conflict", talkIdentity });
+    }
+    console.error("Validated presentation talk record could not be stored");
+    return jsonResponse(500, { error: "talk_upload_failed" });
+  }
+
+  let invalidationId: string;
+  try {
+    const invalidation = await invalidateDynamicPaths(TALKS_DYNAMIC_PATHS);
+    if (!invalidation.invalidationId) {
+      throw new Error("CloudFront returned no invalidation identifier");
+    }
+    invalidationId = invalidation.invalidationId;
+  } catch {
+    console.error("Presentation talk stored but invalidation failed to start");
+    logTalkStoreChange(event, {
+      action: TALK_LOG_ACTIONS.store,
+      storedVersion: recordVersion,
+      invalidationId: null,
+    });
+    return jsonResponse(503, {
+      error: "invalidation_not_started",
+      recordKey,
+      recordVersion,
+    });
+  }
+
+  logTalkStoreChange(event, {
+    action: TALK_LOG_ACTIONS.store,
+    storedVersion: recordVersion,
+    invalidationId,
+  });
+  // During the rollout, also refresh the baked pages the off path serves.
+  const buildId = await maybeStartPublisherBuild();
+  return jsonResponse(
+    202,
+    {
+      status: "published",
+      recordKey,
+      recordVersion,
+      etag: recordVersion,
+      invalidationId,
+      ...(buildId === null ? {} : { buildId }),
+    },
+    { etag: recordVersion },
+  );
+}
+
 export const handler: Handler<
   APIGatewayProxyEventV2WithIAMAuthorizer,
   APIGatewayProxyResultV2
@@ -358,6 +464,18 @@ export const handler: Handler<
     return jsonResponse(500, { error: "talk_upload_failed" });
   }
   if (!resolved.ok) return resolved.response;
+
+  // A talk presented by a page on this site has no deck to transfer or
+  // validate, so its record is stored and published by this request. The
+  // parser already refused `presentation` together with `replaces`, and the
+  // resolution above refused an identity that is already stored.
+  const metadata = resolved.request.metadata;
+  if (metadata?.presentation !== undefined) {
+    if (resolved.recordKey === null) {
+      return jsonResponse(500, { error: "talk_upload_failed" });
+    }
+    return storePresentationRecord(event, bucket, metadata, resolved.recordKey);
+  }
 
   const issuedAtMilliseconds = Date.now();
   const expiresAt = new Date(

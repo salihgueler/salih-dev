@@ -20,6 +20,7 @@ export const TALK_DATA_FIELDS = [
   "eventTypes",
   "tags",
   "slides",
+  "presentation",
   "videoUrl",
   "sourceCodeUrl",
   "draft",
@@ -86,6 +87,13 @@ export type IsoDate = string & Readonly<{ __isoDate: true }>;
 
 /** Root-relative slide path that has been validated as safe. */
 export type SlidePath = string & Readonly<{ __slidePath: true }>;
+
+/**
+ * Root-relative path of a page on this site that presents the talk (a live web
+ * deck, for example), validated as safe. A talk has either a slide deck or a
+ * presentation page, never both.
+ */
+export type PresentationPath = string & Readonly<{ __presentationPath: true }>;
 
 /** Absolute HTTPS URL that has been validated as credential-free. */
 export type HttpsUrl = string & Readonly<{ __httpsUrl: true }>;
@@ -159,7 +167,10 @@ export type TalkFrontmatter = Readonly<{
   eventUrl: string;
   eventTypes: readonly string[];
   tags?: readonly string[];
-  slides: string;
+  /** One PDF deck. Present exactly when `presentation` is absent. */
+  slides?: string;
+  /** One page on this site. Present exactly when `slides` is absent. */
+  presentation?: string;
   videoUrl?: string;
   sourceCodeUrl?: string;
   draft: boolean;
@@ -179,17 +190,23 @@ export type NormalizedTalk = Readonly<{
   eventUrl: HttpsUrl;
   eventTypes: readonly NormalizedEventType[];
   tags: readonly NormalizedTag[];
-  slidePath: SlidePath;
-  slidePublicUrl: HttpsUrl;
+  /** Exactly one of `slidePath` and `presentationPath` is non-null. */
+  slidePath: SlidePath | null;
+  slidePublicUrl: HttpsUrl | null;
+  presentationPath: PresentationPath | null;
+  presentationPublicUrl: HttpsUrl | null;
   video: NormalizedVideo | null;
   sourceCodeUrl: GitHubUrl | null;
   draft: boolean;
 }>;
 
-/** Record whose metadata and slide asset have both passed validation. */
+/**
+ * Record whose metadata and slide asset have both passed validation. A talk
+ * with a presentation page has no asset, so its `slideFilePath` is null.
+ */
 export type ValidatedTalk = NormalizedTalk &
   Readonly<{
-    slideFilePath: string;
+    slideFilePath: string | null;
   }>;
 
 /** Validated record that is included in the public build. */

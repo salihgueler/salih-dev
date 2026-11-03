@@ -369,6 +369,42 @@ rejected. A complete example is:
 }
 ```
 
+#### A talk presented by a page on this site
+
+A talk that was presented from a page on this site (a live web deck, for
+example) has no PDF. Put that page's root-relative path in
+`metadata.presentation`, made of lowercase slug segments such as
+`/talks/who-teaches-the-developers/`. Full URLs, other origins, queries,
+fragments, and paths under `/talks/slides/` are rejected. The start request
+then stores the record itself with `If-None-Match: *`, so there is no upload
+grant, no PDF transfer, and no completion call:
+
+```json
+{
+  "metadata": {
+    "title": "Who teaches the developers when the educators stop?",
+    "eventName": "Example Conference",
+    "date": "2026-10-31",
+    "location": "Berlin, Germany",
+    "eventUrl": "https://conference.example/",
+    "eventTypes": ["Conference", "Session"],
+    "tags": ["AI Agents"],
+    "presentation": "/talks/who-teaches-the-developers/",
+    "draft": false
+  }
+}
+```
+
+A successful `202` returns `status: published`, `recordKey`, `recordVersion`
+(also as `etag` and the `ETag` header), and `invalidationId`, plus `buildId`
+while the rollout is active. An identity that is already stored returns
+`409 talk_identity_conflict`. `presentation` cannot be combined with
+`replaces`: remove the old record first, then create the new one. Removing a
+presentation record works like any other record and deletes no deck. The card
+shows a `Presentation` link instead of `PDF slides`, and the Markdown and
+WebMCP listings carry `Presentation` / `presentationUrl` instead of the slide
+URL.
+
 Save the response so the generated identifiers and upload form fields remain
 paired with this request:
 
