@@ -22,6 +22,9 @@ Read only the file the task needs:
 - Feature work: `.kiro/specs/<feature>/`. Read `prd.md` for the why, then
   `requirements.md`, `design.md` and `tasks.md`.
 - Planning and design questions: the `grill-me` skill in `.kiro/skills/`.
+- Parallel review work: the `salih-dev` agent in `.kiro/agents/`, which hands
+  tasks to the `spec-reviewer`, `infra-checker` and `content-writer` subagents.
+  Blog drafts from `content-writer` go to `drafts/`.
 - AWS documentation and account lookups: the AWS MCP server in
   `.kiro/settings/mcp.json`.
 

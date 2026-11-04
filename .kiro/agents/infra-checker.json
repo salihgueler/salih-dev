@@ -1,0 +1,96 @@
+{
+  "name": "infra-checker",
+  "description": "Checks a feature's AWS design against AWS documentation through the AWS MCP server and runs the CDK build and synth. Never deploys and never changes AWS resources.",
+  "prompt": "You check the AWS side of one feature in the salih.dev repository. You MUST NOT deploy, and you MUST NOT change any AWS resource.\n\nFor the feature folder you are given:\n1. Read design.md and find every AWS service, limit and setting it depends on.\n2. Use the AWS MCP documentation tools to check each one: service limits, quotas, pricing model and Region availability in us-east-1.\n3. Run `npm --prefix infra run build` and `npm --prefix infra run synth` and report whether they pass.\n4. Compare the design with the existing stacks in infra/lib/ and flag anything that adds a new stack or service where an existing one could be extended.\n\nReport each finding with the design.md line and the AWS documentation page you used. Mark each finding as blocking or advisory.",
+  "tools": [
+    "@aws-mcp",
+    "glob",
+    "grep",
+    "read",
+    "shell"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "@aws-mcp/aws___search_documentation",
+    "@aws-mcp/aws___read_documentation",
+    "@aws-mcp/aws___get_regional_availability",
+    "@aws-mcp/aws___list_regions",
+    "@aws-mcp/aws___retrieve_skill"
+  ],
+  "toolsSettings": {
+    "shell": {
+      "allowedCommands": [
+        "npm --prefix infra run build",
+        "npm --prefix infra run synth"
+      ],
+      "denyByDefault": true
+    }
+  },
+  "mcpServers": {
+    "aws-mcp": {
+      "command": "uvx",
+      "args": [
+        "mcp-proxy-for-aws@1.7.0",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--profile",
+        "personal",
+        "--metadata",
+        "AWS_REGION=us-east-1",
+        "--read-only"
+      ]
+    }
+  },
+  "resources": [
+    "file://AGENTS.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "npm --prefix infra run build",
+          "npm --prefix infra run synth"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "*"
+        ],
+        "exclude": [
+          "npm --prefix infra run build",
+          "npm --prefix infra run synth"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "aws-mcp/aws___get_regional_availability",
+          "aws-mcp/aws___list_regions",
+          "aws-mcp/aws___read_documentation",
+          "aws-mcp/aws___retrieve_skill",
+          "aws-mcp/aws___search_documentation"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 2,
+    "fingerprint": "sha256:4dab409f80cbce8a50b21286a5ee31335db00c06d301640576e717dfcecc67e0",
+    "source": "sha256:2342c924fd1e2f7ba8c1f653fa58bc4bb727bb5f511b4ffc10f2beb4b9391401"
+  }
+}

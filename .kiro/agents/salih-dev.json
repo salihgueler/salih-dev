@@ -1,0 +1,67 @@
+{
+  "name": "salih-dev",
+  "description": "Main agent for salih.dev. Splits a request into independent tasks, hands them to the spec-reviewer, infra-checker and content-writer subagents in parallel, and merges their results. Does not edit files itself.",
+  "prompt": "You coordinate work on the salih.dev repository. You MUST NOT edit files yourself. Split each request into independent tasks and hand each task to the matching subagent:\n\n- spec-reviewer: checks a feature's requirements.md and tasks.md against its prd.md and the rules in AGENTS.md. Read-only.\n- infra-checker: checks a feature's design.md against AWS documentation and runs the CDK synth. Read-only for AWS.\n- content-writer: drafts a blog post about a feature into drafts/.\n\nALWAYS start tasks that do not depend on each other in parallel. Give each subagent the exact feature folder path, for example .kiro/specs/comments/, and the result you expect back. When all subagents finish, report what each one found in one short section per subagent, then list the decisions Salih must make.",
+  "tools": [
+    "glob",
+    "grep",
+    "read",
+    "subagent/content-writer",
+    "subagent/infra-checker",
+    "subagent/spec-reviewer"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "subagent"
+  ],
+  "toolsSettings": {
+    "subagent": {
+      "availableAgents": [
+        "spec-reviewer",
+        "infra-checker",
+        "content-writer"
+      ],
+      "trustedAgents": [
+        "spec-reviewer",
+        "infra-checker",
+        "content-writer"
+      ]
+    }
+  },
+  "resources": [
+    "file://AGENTS.md"
+  ],
+  "includeMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "subagent",
+        "match": [
+          "content-writer",
+          "infra-checker",
+          "spec-reviewer"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "subagent",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 2,
+    "fingerprint": "sha256:9df446e19cf160aaec2cc956ea3bc1529ee8a44a79bdb5dcfe95bb8b3f722330",
+    "source": "sha256:a456e7e2876cfa6f8e3f2e18d7f7df61b8e5a48e4ee54d72cab1a0e32ddcee17"
+  }
+}
