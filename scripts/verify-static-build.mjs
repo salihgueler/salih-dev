@@ -251,6 +251,25 @@ function requireString(data, field, file) {
   return value;
 }
 
+/**
+ * A talk is presented by exactly one PDF deck (`slides`) or exactly one page
+ * on this site (`presentation`). The other value is null.
+ */
+function sourceTalkMaterial(data, file) {
+  const hasSlides = data.slides !== undefined;
+  const hasPresentation = data.presentation !== undefined;
+  if (hasSlides === hasPresentation) {
+    fail(`${file} must have exactly one of slides and presentation.`);
+  }
+
+  return hasSlides
+    ? { slides: requireString(data, "slides", file).trim(), presentation: null }
+    : {
+        slides: null,
+        presentation: requireString(data, "presentation", file).trim(),
+      };
+}
+
 /** The public projection of one source record, as it must appear in `dist`. */
 function toSourceTalk(data, file) {
   const eventTypes = data.eventTypes;
@@ -281,7 +300,7 @@ function toSourceTalk(data, file) {
       }
       return normalizeText(eventType);
     }),
-    slides: requireString(data, "slides", file).trim(),
+    ...sourceTalkMaterial(data, file),
     videoUrl: videoUrl === undefined ? null : videoUrl.trim(),
     sourceCodeUrl: sourceCodeUrl === undefined ? null : sourceCodeUrl.trim(),
     draft: data.draft === true,
@@ -319,6 +338,8 @@ function verifySourceTalkInvariants(talks) {
       TALKS_API_SOURCE_DIRECTORY,
       talk.file,
     );
+    // A talk presented by a page on this site owns no slide namespace.
+    if (talk.slides === null) continue;
     const usesApiSlide = talk.slides.startsWith(TALKS_API_SLIDE_PREFIX);
 
     if (isApiSource && !usesApiSlide) {
@@ -413,17 +434,35 @@ function readHtmlTalks(html) {
     ].map(([, label]) => htmlText(label));
     if (tags.length === 0) fail(`talk entry ${id} has no event-type tag.`);
 
+    // Exactly one presentation link: a PDF deck or a page on this site.
     const slideTags = [
       ...body.matchAll(/<a\b[^>]*class="talk-slides-link"[^>]*>/g),
     ];
-    if (slideTags.length !== 1) {
-      fail(`talk entry ${id} does not render exactly one slide-deck link.`);
+    const presentationTags = [
+      ...body.matchAll(/<a\b[^>]*class="talk-presentation-link"[^>]*>/g),
+    ];
+    if (slideTags.length + presentationTags.length !== 1) {
+      fail(
+        `talk entry ${id} does not render exactly one slide-deck or presentation link.`,
+      );
     }
 
-    const slidePath = attribute(slideTags[0][0], "href");
-    const slidesLabel = attribute(slideTags[0][0], "aria-label");
-    if (slidePath === null || slidesLabel === null) {
-      fail(`talk entry ${id} has an incomplete slide-deck link.`);
+    let slidePath = null;
+    let slidesLabel = null;
+    let presentationPath = null;
+    let presentationLabel = null;
+    if (slideTags.length === 1) {
+      slidePath = attribute(slideTags[0][0], "href");
+      slidesLabel = attribute(slideTags[0][0], "aria-label");
+      if (slidePath === null || slidesLabel === null) {
+        fail(`talk entry ${id} has an incomplete slide-deck link.`);
+      }
+    } else {
+      presentationPath = attribute(presentationTags[0][0], "href");
+      presentationLabel = attribute(presentationTags[0][0], "aria-label");
+      if (presentationPath === null || presentationLabel === null) {
+        fail(`talk entry ${id} has an incomplete presentation link.`);
+      }
     }
 
     const sourceTags = [
@@ -473,6 +512,8 @@ function readHtmlTalks(html) {
       eventTypes: tags,
       slidePath,
       slidesLabel,
+      presentationPath,
+      presentationLabel,
       sourceCodeUrl,
       sourceCodeLabel,
       video,
@@ -522,9 +563,21 @@ function readMarkdownTalks(markdown) {
       fail(`Markdown section "${title}" has no formatted date.`);
     }
 
-    const slides = /^<([\s\S]*)>$/.exec(requiredField("Slides"));
-    if (slides === null) {
-      fail(`Markdown section "${title}" has no slide-deck link.`);
+    const rawSlides = field("Slides");
+    const rawPresentation = field("Presentation");
+    if ((rawSlides === null) === (rawPresentation === null)) {
+      fail(
+        `Markdown section "${title}" must have exactly one Slides or Presentation link.`,
+      );
+    }
+    const slides = rawSlides === null ? null : /^<([\s\S]*)>$/.exec(rawSlides);
+    const presentation =
+      rawPresentation === null ? null : /^<([\s\S]*)>$/.exec(rawPresentation);
+    if (
+      (rawSlides !== null && slides === null) ||
+      (rawPresentation !== null && presentation === null)
+    ) {
+      fail(`Markdown section "${title}" has a malformed slide-deck or presentation link.`);
     }
 
     const rawVideo = field("Video");
@@ -548,7 +601,8 @@ function readMarkdownTalks(markdown) {
       date: date[2],
       location: unescapeMarkdown(requiredField("Location")),
       eventTypes: unescapeMarkdown(requiredField("Event types")),
-      slideUrl: slides[1],
+      slideUrl: slides === null ? null : slides[1],
+      presentationUrl: presentation === null ? null : presentation[1],
       videoUrl: video === null ? null : video[1],
       sourceCodeUrl: sourceCode === null ? null : sourceCode[1],
     };
@@ -636,6 +690,7 @@ function verifyTalksPublication(sourceTalks, cards) {
       talk.location,
       talk.eventTypes,
       talk.slides,
+      talk.presentation,
       talk.videoUrl,
       talk.sourceCodeUrl,
     ]);
@@ -651,6 +706,7 @@ function verifyTalksPublication(sourceTalks, cards) {
         location: card.location,
         eventTypes: card.eventTypes,
         slides: card.slidePath,
+        presentation: card.presentationPath,
         videoUrl: card.video === null ? null : card.video.sourceUrl,
         sourceCodeUrl: card.sourceCodeUrl,
       }),
@@ -682,7 +738,10 @@ function verifyTalksPublication(sourceTalks, cards) {
 /** No draft record contributes text, link, or asset to any public output. */
 function verifyDraftExclusion(sourceTalks, documents) {
   for (const talk of sourceTalks.filter((talk) => talk.draft)) {
-    const values = [talk.title, talk.eventUrl, talk.slides];
+    // A presentation page is an ordinary site page that other pages may link,
+    // so only a draft's own deck path is checked for leaks.
+    const values = [talk.title, talk.eventUrl];
+    if (talk.slides !== null) values.push(talk.slides);
     if (talk.videoUrl !== null) values.push(talk.videoUrl);
     if (talk.sourceCodeUrl !== null) values.push(talk.sourceCodeUrl);
 
@@ -718,19 +777,40 @@ function verifyTalksArchive(cards) {
       fail(`talk entry ${card.id} repeats an event-type tag.`);
     }
 
-    if (
-      !card.slidesLabel.includes("PDF slides") ||
-      !card.slidesLabel.includes(card.title)
-    ) {
-      fail(
-        `talk entry ${card.id} has a slide-deck label without both the talk title and "PDF slides".`,
-      );
-    }
+    if (card.slidePath !== null) {
+      if (
+        !card.slidesLabel.includes("PDF slides") ||
+        !card.slidesLabel.includes(card.title)
+      ) {
+        fail(
+          `talk entry ${card.id} has a slide-deck label without both the talk title and "PDF slides".`,
+        );
+      }
 
-    if (!card.slidePath.startsWith(TALKS_SLIDE_PREFIX)) {
-      fail(
-        `talk entry ${card.id} links slides outside ${TALKS_SLIDE_PREFIX}: ${card.slidePath}`,
-      );
+      if (!card.slidePath.startsWith(TALKS_SLIDE_PREFIX)) {
+        fail(
+          `talk entry ${card.id} links slides outside ${TALKS_SLIDE_PREFIX}: ${card.slidePath}`,
+        );
+      }
+    } else {
+      if (
+        !card.presentationLabel.includes("Presentation") ||
+        !card.presentationLabel.includes(card.title)
+      ) {
+        fail(
+          `talk entry ${card.id} has a presentation label without both the talk title and "Presentation".`,
+        );
+      }
+
+      if (
+        !card.presentationPath.startsWith("/") ||
+        card.presentationPath.startsWith("//") ||
+        card.presentationPath.startsWith(TALKS_SLIDE_PREFIX)
+      ) {
+        fail(
+          `talk entry ${card.id} links a presentation that is not a page on this site: ${card.presentationPath}`,
+        );
+      }
     }
 
     if (card.video !== null) {
@@ -796,8 +876,19 @@ function verifyRepresentationEquivalence(cards, sections) {
       ["event types", card.eventTypes.join(", "), section.eventTypes],
       [
         "slide URL",
-        normalizeUrl(`${SITE_ORIGIN}${card.slidePath}`),
-        normalizeUrl(section.slideUrl),
+        card.slidePath === null
+          ? null
+          : normalizeUrl(`${SITE_ORIGIN}${card.slidePath}`),
+        section.slideUrl === null ? null : normalizeUrl(section.slideUrl),
+      ],
+      [
+        "presentation URL",
+        card.presentationPath === null
+          ? null
+          : normalizeUrl(`${SITE_ORIGIN}${card.presentationPath}`),
+        section.presentationUrl === null
+          ? null
+          : normalizeUrl(section.presentationUrl),
       ],
     ];
 
@@ -833,7 +924,10 @@ function verifyRepresentationEquivalence(cards, sections) {
       );
     }
 
-    if (!section.slideUrl.startsWith(`${SITE_ORIGIN}${TALKS_SLIDE_PREFIX}`)) {
+    if (
+      section.slideUrl !== null &&
+      !section.slideUrl.startsWith(`${SITE_ORIGIN}${TALKS_SLIDE_PREFIX}`)
+    ) {
       fail(
         `${label} hosts slides outside ${SITE_ORIGIN}${TALKS_SLIDE_PREFIX}: ${section.slideUrl}`,
       );
@@ -854,10 +948,30 @@ async function verifyTalkSlides(cards, sourceTalks) {
   const slideDirectory = path.join("dist", "talks", "slides");
   const referenced = new Set();
   const staged = new Set(
-    sourceTalks.filter((talk) => talk.draft).map((talk) => talk.slides),
+    sourceTalks
+      .filter((talk) => talk.draft && talk.slides !== null)
+      .map((talk) => talk.slides),
   );
 
   for (const card of cards) {
+    // A talk presented by a page on this site has no deck; its page must be
+    // part of the build output instead.
+    if (card.slidePath === null) {
+      const pagePath = path.join(
+        "dist",
+        ...card.presentationPath.split("/").filter((part) => part !== ""),
+        "index.html",
+      );
+      try {
+        if (!(await stat(pagePath)).isFile()) throw new Error("not a file");
+      } catch {
+        fail(
+          `presentation page ${card.presentationPath} of talk entry ${card.id} is missing from the build output.`,
+        );
+      }
+      continue;
+    }
+
     if (referenced.has(card.slidePath)) {
       fail(`slide deck ${card.slidePath} is referenced by more than one talk.`);
     }

@@ -25,6 +25,7 @@ const templates = (() => {
     hostedZone: state.hostedZone,
     readerCountsTable: state.readerCountsTable,
     commentsTable: state.commentsTable,
+    talkLiveTable: state.talkLiveTable,
   });
   return { state: Template.fromStack(state), delivery: Template.fromStack(delivery) };
 })();

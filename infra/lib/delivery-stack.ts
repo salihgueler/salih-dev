@@ -38,6 +38,7 @@ import { suppressBasicLambdaLoggingPolicy } from "./lambda-log-suppressions";
 import { viewerRequestCode, viewerRenderRequestCode, viewerResponseCode, viewerDeckRequestCode, viewerImageRequestCode } from "./edge-functions";
 import { Monitoring } from "./monitoring";
 import { PrefixScopedS3Origin } from "./prefix-scoped-s3-origin";
+import { TalkLiveEvents } from "./talk-live-events";
 
 /**
  * AWS AppConfig Agent Lambda extension, arm64, us-east-1: layer version 276,
@@ -55,6 +56,8 @@ export interface SalihDevDeliveryStackProps extends StackProps {
   readonly readerCountsTable: dynamodb.ITableV2;
   /** The comments table from the state stack (comments feature). */
   readonly commentsTable: dynamodb.ITableV2;
+  /** The live talk table from the state stack (talk-live feature). */
+  readonly talkLiveTable: dynamodb.ITableV2;
 }
 
 export class SalihDevDeliveryStack extends Stack {
@@ -945,6 +948,12 @@ export class SalihDevDeliveryStack extends Stack {
       });
     }
 
+    // --- Live talk real-time channel (talk-live feature) ---
+    const talkLive = new TalkLiveEvents(this, "TalkLive", {
+      table: props.talkLiveTable,
+      domainName: props.domainName,
+    });
+
     const source = new s3assets.Asset(this, "ApplicationSource", {
       exclude: [
         ".astro/**",
@@ -1039,6 +1048,23 @@ export class SalihDevDeliveryStack extends Stack {
         },
         TALK_RECORD_CACHE_PATH: {
           value: ".cache/talk-records",
+        },
+        // The live talk's public AppSync config, baked into the talk pages.
+        PUBLIC_TALK_LIVE_HTTP_URL: {
+          value: talkLive.httpUrl,
+        },
+        PUBLIC_TALK_LIVE_REALTIME_URL: {
+          value: talkLive.realtimeUrl,
+        },
+        PUBLIC_TALK_LIVE_API_KEY: {
+          value: talkLive.apiKey,
+        },
+        // The presenter sign-in (public client, no secret).
+        PUBLIC_TALK_LIVE_AUTH_URL: {
+          value: talkLive.authUrl,
+        },
+        PUBLIC_TALK_LIVE_CLIENT_ID: {
+          value: talkLive.clientId,
         },
       },
       logging: {

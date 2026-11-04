@@ -178,7 +178,7 @@ export function searchSite(index: SiteIndex, options: SearchOptions): SearchHit[
           hit: {
             type: "talk",
             title: talk.title,
-            url: talk.slidesUrl,
+            url: talk.slidesUrl ?? talk.presentationUrl ?? talk.eventUrl,
             date: talk.date,
             snippet: `${talk.eventName}, ${talk.location}`,
           },
@@ -366,7 +366,7 @@ export const SPEAKER_KIT_EVENTS = 5;
 
 export type SpeakerKitTalk = Pick<
   IndexedTalk,
-  "title" | "eventName" | "date" | "location" | "slidesUrl" | "videoUrl" | "sourceCodeUrl"
+  "title" | "eventName" | "date" | "location" | "slidesUrl" | "presentationUrl" | "videoUrl" | "sourceCodeUrl"
 >;
 
 export type SpeakerKit = Readonly<{
@@ -428,6 +428,7 @@ export function speakerKit(index: SiteIndex, today: string): SpeakerKit {
       date: talk.date,
       location: talk.location,
       slidesUrl: talk.slidesUrl,
+      presentationUrl: talk.presentationUrl,
       videoUrl: talk.videoUrl,
       sourceCodeUrl: talk.sourceCodeUrl,
     })),

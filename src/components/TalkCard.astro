@@ -21,8 +21,11 @@
  *   each, in a separate `Topics` region, and no topical label belonging to
  *   another talk; the region is omitted entirely when the talk has none, so a
  *   talk without topical tags renders no empty region;
- * - exactly one slide link is rendered, with the visible copy `PDF slides` and
- *   an accessible name containing both `PDF slides` and the talk title;
+ * - exactly one presentation link is rendered: a slide link with the visible
+ *   copy `PDF slides` and an accessible name containing both `PDF slides` and
+ *   the talk title, or, for a talk presented as a page on this site, a
+ *   `Presentation` link with an accessible name containing both `Presentation`
+ *   and the talk title;
  * - a `Source code` link is rendered exactly once, and only when the talk
  *   carries a validated github.com source URL, with the visible copy
  *   `Source code` and an accessible name containing both `Source code` and the
@@ -56,6 +59,12 @@ const { card } = Astro.props;
  * displayed exactly once in the entry.
  */
 const slidesLabel = `PDF slides for ${card.title}`;
+
+/**
+ * Presentation-link accessible name, for a talk presented as a page on this
+ * site instead of a PDF deck. The visible copy stays `Presentation`.
+ */
+const presentationLabel = `Presentation for ${card.title}`;
 
 /**
  * Source-code-link accessible name. Present only when the talk carries a
@@ -125,9 +134,24 @@ const topicTagIds = card.topicTagIds.join(" ");
     }
   </dl>
   <p class="talk-actions">
-    <a class="talk-slides-link" href={card.slidePath} aria-label={slidesLabel}>
-      PDF slides
-    </a>
+    {
+      card.slidePath !== null && (
+        <a class="talk-slides-link" href={card.slidePath} aria-label={slidesLabel}>
+          PDF slides
+        </a>
+      )
+    }
+    {
+      card.presentationPath !== null && (
+        <a
+          class="talk-presentation-link"
+          href={card.presentationPath}
+          aria-label={presentationLabel}
+        >
+          Presentation
+        </a>
+      )
+    }
     {
       card.sourceCodeUrl !== null && (
         <a

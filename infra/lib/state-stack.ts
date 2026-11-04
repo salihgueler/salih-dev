@@ -21,6 +21,7 @@ export class SalihDevStateStack extends Stack {
   public readonly hostedZone: route53.PublicHostedZone;
   public readonly readerCountsTable: dynamodb.TableV2;
   public readonly commentsTable: dynamodb.TableV2;
+  public readonly talkLiveTable: dynamodb.TableV2;
 
   public constructor(
     scope: Construct,
@@ -78,6 +79,24 @@ export class SalihDevStateStack extends Stack {
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
       removalPolicy: RemovalPolicy.RETAIN,
     });
+
+    // Live talk state: the slide on screen, check-in answers and reactions
+    // (talk-live feature). Answers and cooldowns expire through TTL on
+    // `expiresAt`; the talk's position row has no TTL.
+    this.talkLiveTable = new dynamodb.TableV2(this, "TalkLive", {
+      partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "sk", type: dynamodb.AttributeType.STRING },
+      billing: dynamodb.Billing.onDemand(),
+      timeToLiveAttribute: "expiresAt",
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    NagSuppressions.addResourceSuppressions(this.talkLiveTable, [
+      {
+        id: "AwsSolutions-DDB3",
+        reason:
+          "Live talk answers and reactions are anonymous, short-lived counts for one session; point-in-time recovery would cost more than the data is worth.",
+      },
+    ]);
 
     this.hostedZone = new route53.PublicHostedZone(this, "HostedZone", {
       zoneName: props.domainName,

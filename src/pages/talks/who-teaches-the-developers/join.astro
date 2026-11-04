@@ -1,0 +1,337 @@
+---
+import TalkLayout from "../../../layouts/TalkLayout.astro";
+import { ui } from "../../../lib/talk-live/i18n";
+import { RESOURCES, resourcesFor, TAKEAWAY_TODAY, TALK_TITLE } from "../../../lib/talk-live/slides";
+
+const trResources = resourcesFor("tr");
+---
+
+<TalkLayout
+  title={`Join · ${TALK_TITLE}`}
+  description="Answer the live check-ins and send reactions during the talk."
+  noindex
+>
+  <main class="tlj">
+    <button class="tlj-lang" type="button" data-lang-toggle hidden></button>
+
+    <section data-view="waiting">
+      <h1 class="tlj-title" data-tr={ui("tr", "talkTitle")}>{TALK_TITLE}</h1>
+      <p class="tlj-body" data-tr="Salih Güler. Giriş yapmanıza gerek yok, cevaplarınız anonim. Bir şey aklınıza yattığında aşağıdaki çizimlerden birine dokunun.">Salih Güler. You don't need to sign in, and your answers are anonymous. Tap a drawing below whenever something lands.</p>
+    </section>
+
+    <section data-view="checkin" hidden>
+      <p class="tlj-kicker" data-checkin-label></p>
+      <h1 class="tlj-title" data-tr={ui("tr", "checkinQuestion")}>{ui("en", "checkinQuestion")}</h1>
+      <fieldset class="tlj-faces" data-faces>
+        <legend class="tl-visually-hidden" data-tr="Hissettiğinize en yakın yüzü seçin">Pick the face closest to how you feel</legend>
+      </fieldset>
+      <div class="tlj-ends" aria-hidden="true"><span data-tr="korkmuş">scared</span><span data-tr="umutlu">hopeful</span></div>
+      <button class="tlj-send" type="button" data-send disabled data-tr="Gönder">Send</button>
+      <p class="tlj-problem" data-problem role="status" hidden></p>
+    </section>
+
+    <section data-view="thanks" hidden>
+      <p class="tlj-kicker" data-thanks-label></p>
+      <h1 class="tlj-title" data-tr="Teşekkürler. Cevabınız şu an ekranda.">Thanks. Your answer is on the screen now.</h1>
+      <p class="tlj-body" data-tr="Bir sonraki slayta kadar değiştirebilirsiniz.">You can change it until the next slide.</p>
+      <button class="tl-button" type="button" data-change data-tr="Cevabımı değiştir">Change my answer</button>
+    </section>
+
+    <section data-view="takeaway" hidden>
+      <div class="tlj-clap" data-applause hidden>
+        <button type="button" data-clap>
+          <svg data-clap-icon aria-hidden="true"></svg>
+          <span data-tr="Alkışla">Clap</span>
+        </button>
+        <p class="tlj-body" data-tr="İstediğiniz kadar dokunun, ellerinizle de alkışlayın.">Tap as often as you like, and clap with your hands too.</p>
+      </div>
+      <h1 class="tlj-title" data-tr="Sıradaki adımınız">Your next step</h1>
+      <div data-takeaway-pick>
+        <p class="tlj-body" data-tr="Kariyerinizin neresindesiniz?">Where are you right now?</p>
+        <div class="tlj-choices" data-takeaway-choices></div>
+      </div>
+      <div data-takeaway-card hidden>
+        <p class="tlj-kicker" data-takeaway-label></p>
+        <ol class="tlj-steps" data-takeaway-steps></ol>
+        <p class="tlj-today" data-tr={ui("tr", "takeawayToday")}>{TAKEAWAY_TODAY}</p>
+        <button class="tl-button tl-button-quiet" type="button" data-takeaway-change data-tr="Başka birini seç">Pick another</button>
+      </div>
+    </section>
+    <details class="tlj-resources" id="resources" data-resources>
+      <summary data-tr="Kaynaklar">Sources and resources</summary>
+      {
+        RESOURCES.map((group, i) => (
+          <>
+            <h2 data-tr={trResources[i]?.title ?? group.title}>{group.title}</h2>
+            <ul>
+              {group.items.map((item) => (
+                <li>
+                  <a href={item.href} target="_blank" rel="noopener noreferrer">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        ))
+      }
+    </details>
+  </main>
+
+  <nav class="tlj-react" data-react aria-label="Reactions">
+    <div class="tlj-react-row" data-react-row></div>
+  </nav>
+</TalkLayout>
+
+<style is:global>
+  .tl-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  import { clientId, type LiveChannel } from "../../../lib/talk-live/channel";
+  import { connectChannel } from "../../../lib/talk-live/connect";
+  import { drawFace, drawReaction } from "../../../lib/talk-live/drawings";
+  import { MOOD_NAMES, REACTION_NAMES, problemText, ui } from "../../../lib/talk-live/i18n";
+  import { SLIDES, TAKEAWAYS_FROM, takeawaysFor } from "../../../lib/talk-live/slides";
+  import { MOODS, REACTIONS, isLang } from "../../../lib/talk-live/types";
+  import type { Lang, LiveState, Mood } from "../../../lib/talk-live/types";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  /** A phone's own language choice; without one it follows the talk. */
+  const LANG_KEY = "talk-live:lang";
+  const applause = document.querySelector<HTMLElement>("[data-applause]");
+  const clapButton = document.querySelector<HTMLButtonElement>("[data-clap]");
+  const clapIcon = document.querySelector<SVGSVGElement>("[data-clap-icon]");
+
+  const views = {
+    waiting: document.querySelector<HTMLElement>('[data-view="waiting"]'),
+    checkin: document.querySelector<HTMLElement>('[data-view="checkin"]'),
+    thanks: document.querySelector<HTMLElement>('[data-view="thanks"]'),
+    takeaway: document.querySelector<HTMLElement>('[data-view="takeaway"]'),
+  };
+  const faces = document.querySelector<HTMLFieldSetElement>("[data-faces]");
+  const send = document.querySelector<HTMLButtonElement>("[data-send]");
+  const change = document.querySelector<HTMLButtonElement>("[data-change]");
+  const checkinLabel = document.querySelector<HTMLElement>("[data-checkin-label]");
+  const thanksLabel = document.querySelector<HTMLElement>("[data-thanks-label]");
+  const reactBar = document.querySelector<HTMLElement>("[data-react]");
+  const reactRow = document.querySelector<HTMLElement>("[data-react-row]");
+  const problemLine = document.querySelector<HTMLElement>("[data-problem]");
+  const langToggle = document.querySelector<HTMLButtonElement>("[data-lang-toggle]");
+
+  if (views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow && problemLine && langToggle) {
+    void connectChannel("phone").then(start);
+  }
+
+  function start(channel: LiveChannel): void {
+    if (!(views.waiting && views.checkin && views.thanks && faces && send && change && checkinLabel && thanksLabel && reactBar && reactRow && problemLine && langToggle)) return;
+    const me = clientId();
+    let picked: Mood | null = null;
+    let editing = false;
+    let problem: string | null = null;
+
+    // --- language ---
+    const stored = localStorage.getItem(LANG_KEY);
+    let override: Lang | null = isLang(stored) ? stored : null;
+    let shown: Lang | null = null;
+    const langOf = (state: LiveState): Lang => override ?? state.lang;
+
+    /** Swaps every fixed text that has a Turkish version. */
+    const applyFixedTexts = (lang: Lang): void => {
+      for (const node of document.querySelectorAll<HTMLElement>("[data-tr]")) {
+        node.dataset.en ??= node.textContent ?? "";
+        node.textContent = lang === "tr" ? (node.dataset.tr ?? "") : node.dataset.en;
+      }
+      document.documentElement.lang = lang;
+    };
+
+    // --- check-in faces ---
+    const faceButtons = MOODS.map((mood) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "tlj-face";
+      button.setAttribute("aria-pressed", "false");
+      const icon = document.createElementNS(SVG_NS, "svg");
+      drawFace(icon, mood);
+      button.appendChild(icon);
+      button.addEventListener("click", () => {
+        picked = mood;
+        faceButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === mood)));
+        send.disabled = false;
+      });
+      faces.appendChild(button);
+      return button;
+    });
+
+    // --- reactions ---
+    // Every tap counts: the channel queues them, so the buttons never lock.
+    // A short pop and buzz confirm each one.
+    const tapped = (button: HTMLElement): void => {
+      button.classList.remove("tlj-sent");
+      void button.offsetWidth;
+      button.classList.add("tlj-sent");
+      if ("vibrate" in navigator) navigator.vibrate(10);
+    };
+
+    const reactionLabels = REACTIONS.map((kind) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const icon = document.createElementNS(SVG_NS, "svg");
+      drawReaction(icon, kind);
+      const label = document.createElement("span");
+      button.append(icon, label);
+      button.addEventListener("click", () => {
+        channel.react(kind);
+        tapped(button);
+      });
+      button.addEventListener("animationend", () => button.classList.remove("tlj-sent"));
+      reactRow.appendChild(button);
+      return { kind, label };
+    });
+
+    // --- takeaway cards: the visitor picks where they are; the choice is kept on this phone ---
+    const pickBox = document.querySelector<HTMLElement>("[data-takeaway-pick]");
+    const choices = document.querySelector<HTMLElement>("[data-takeaway-choices]");
+    const card = document.querySelector<HTMLElement>("[data-takeaway-card]");
+    const cardLabel = document.querySelector<HTMLElement>("[data-takeaway-label]");
+    const cardSteps = document.querySelector<HTMLOListElement>("[data-takeaway-steps]");
+    const cardChange = document.querySelector<HTMLButtonElement>("[data-takeaway-change]");
+    const TAKEAWAY_KEY = "talk-live:takeaway";
+
+    const showTakeaway = (id: string | null, lang: Lang): void => {
+      if (!pickBox || !card || !cardLabel || !cardSteps) return;
+      const chosen = takeawaysFor(lang).find((t) => t.id === id);
+      pickBox.hidden = chosen !== undefined;
+      card.hidden = chosen === undefined;
+      if (!chosen) return;
+      cardLabel.textContent = chosen.label;
+      cardSteps.replaceChildren(
+        ...chosen.steps.map((step) => {
+          const li = document.createElement("li");
+          li.textContent = step;
+          return li;
+        }),
+      );
+    };
+
+    const buildChoices = (lang: Lang): void => {
+      if (!choices) return;
+      choices.replaceChildren(
+        ...takeawaysFor(lang).map((takeaway) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "tlj-choice";
+          button.textContent = takeaway.label;
+          button.addEventListener("click", () => {
+            localStorage.setItem(TAKEAWAY_KEY, takeaway.id);
+            showTakeaway(takeaway.id, langOf(channel.state()));
+          });
+          return button;
+        }),
+      );
+    };
+
+    cardChange?.addEventListener("click", () => {
+      localStorage.removeItem(TAKEAWAY_KEY);
+      showTakeaway(null, langOf(channel.state()));
+    });
+
+    /** Everything that changes with the language, when it changes. */
+    const applyLang = (lang: Lang): void => {
+      if (lang === shown) return;
+      shown = lang;
+      applyFixedTexts(lang);
+      faceButtons.forEach((button, mood) => button.setAttribute("aria-label", MOOD_NAMES[lang][mood as Mood]));
+      for (const { kind, label } of reactionLabels) label.textContent = REACTION_NAMES[lang][kind];
+      buildChoices(lang);
+      showTakeaway(localStorage.getItem(TAKEAWAY_KEY), lang);
+      problemLine.textContent = problem === null ? "" : problemText(lang, problem);
+    };
+
+    const showView = (name: keyof typeof views): void => {
+      for (const [key, view] of Object.entries(views)) {
+        if (view) view.hidden = key !== name;
+      }
+    };
+
+    const render = (state: LiveState): void => {
+      const lang = langOf(state);
+      applyLang(lang);
+      // Offer the other language when the talk isn't in English, or after a switch.
+      langToggle.hidden = state.lang === "en" && override === null;
+      langToggle.textContent = lang === "tr" ? "Read in English" : "Türkçe oku";
+      langToggle.lang = lang === "tr" ? "en" : "tr";
+
+      reactBar.hidden = !state.reactionsOn;
+      const open = state.openCheckin;
+      if (!open) {
+        editing = false;
+        const atEnd =
+          state.slide > TAKEAWAYS_FROM.slide ||
+          (state.slide === TAKEAWAYS_FROM.slide && state.step >= TAKEAWAYS_FROM.step);
+        showView(atEnd ? "takeaway" : "waiting");
+        if (applause) applause.hidden = SLIDES[state.slide - 1]?.steps[state.step]?.kind !== "applause";
+        return;
+      }
+      const mine = channel.myAnswer(open);
+      checkinLabel.textContent = ui(lang, "checkinOf", { n: open });
+      thanksLabel.textContent = ui(lang, "checkinOf", { n: open });
+      if (mine !== undefined && !editing) {
+        showView("thanks");
+        return;
+      }
+      if (mine === undefined) {
+        picked = null;
+        faceButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        send.disabled = true;
+      }
+      showView("checkin");
+    };
+
+    langToggle.addEventListener("click", () => {
+      const state = channel.state();
+      const next: Lang = langOf(state) === "tr" ? "en" : "tr";
+      // Choosing the talk's own language means following the talk again.
+      override = next === state.lang ? null : next;
+      if (override === null) localStorage.removeItem(LANG_KEY);
+      else localStorage.setItem(LANG_KEY, override);
+      render(state);
+    });
+
+    channel.onProblem((message) => {
+      problem = message;
+      problemLine.textContent = message === null ? "" : problemText(langOf(channel.state()), message);
+      problemLine.hidden = message === null;
+    });
+
+    send.addEventListener("click", () => {
+      const open = channel.state().openCheckin;
+      if (!open || picked === null) return;
+      editing = false;
+      channel.send({ type: "answer", checkin: open, client: me, mood: picked });
+    });
+
+    change.addEventListener("click", () => {
+      editing = true;
+      render(channel.state());
+    });
+
+    render(channel.state());
+    channel.onState(render);
+
+    if (clapButton && clapIcon) {
+      drawReaction(clapIcon, "clap");
+      clapButton.addEventListener("click", () => {
+        channel.react("clap");
+        if ("vibrate" in navigator) navigator.vibrate(10);
+      });
+    }
+  }
+</script>

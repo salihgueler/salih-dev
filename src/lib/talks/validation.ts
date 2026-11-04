@@ -23,6 +23,7 @@ import {
   type NormalizedTag,
   type NormalizedTalk,
   type NormalizedVideo,
+  type PresentationPath,
   type SlidePath,
   type TalkCandidate,
   type TalkCriterion,
@@ -57,6 +58,17 @@ export const TALK_URL_MAX_CODE_POINTS = 2048;
 
 /** Root-relative directory that must contain every slide deck. */
 export const TALK_SLIDE_PATH_PREFIX = "/talks/slides/";
+
+/** Maximum Unicode code points for a presentation page path. */
+export const TALK_PRESENTATION_PATH_MAX_CODE_POINTS = 200;
+
+/**
+ * A presentation page is one page on this site, written as lowercase slug
+ * segments with an optional trailing slash (`/talks/my-talk/`). The narrow
+ * alphabet rules out traversal, encoded characters, queries, fragments,
+ * protocol-relative URLs, and any other origin by construction.
+ */
+const PRESENTATION_PATH_PATTERN = /^(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)+\/?$/;
 
 /** Privacy-enhanced, code-owned embed origin. */
 export const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
@@ -99,6 +111,7 @@ const FIELD_CRITERIA: Readonly<Record<TalkDataField, TalkCriterion>> = {
   eventTypes: "2.6",
   tags: "2.11",
   slides: "6.7",
+  presentation: "6.7",
   videoUrl: "2.8",
   sourceCodeUrl: "2.10",
   draft: "2.9",
@@ -730,6 +743,67 @@ export function deriveSlidePublicUrl(slidePath: SlidePath): HttpsUrl {
   return url.toString() as HttpsUrl;
 }
 
+/**
+ * Validates one root-relative presentation page path on this site. Slide deck
+ * paths are refused so a PDF is only ever referenced through `slides`.
+ */
+export function validatePresentationPath(
+  value: string,
+): PresentationPath | null {
+  const trimmed = value.trim();
+
+  if (countCodePoints(trimmed) > TALK_PRESENTATION_PATH_MAX_CODE_POINTS) {
+    return null;
+  }
+  if (!PRESENTATION_PATH_PATTERN.test(trimmed)) return null;
+  if (`${trimmed}/`.startsWith(TALK_SLIDE_PATH_PREFIX)) return null;
+
+  return trimmed as PresentationPath;
+}
+
+/**
+ * Derives the public presentation URL from a validated path and the configured
+ * site origin, exactly as slide URLs are derived.
+ */
+export function derivePresentationPublicUrl(
+  presentationPath: PresentationPath,
+): HttpsUrl {
+  const url = new URL(presentationPath, SITE_ORIGIN);
+
+  if (url.protocol !== "https:" || url.hostname === "") {
+    throw new Error(
+      `Configured site origin must be an https URL with a host: ${SITE_ORIGIN}`,
+    );
+  }
+
+  return url.toString() as HttpsUrl;
+}
+
+function validatePresentation(
+  value: unknown,
+): FieldResult<PresentationPath | null> {
+  const criterion = FIELD_CRITERIA.presentation;
+
+  if (value === undefined) return success(null);
+
+  if (typeof value !== "string") {
+    return failure(
+      criterion,
+      "presentation must be omitted or be exactly one root-relative page path",
+    );
+  }
+
+  const presentationPath = validatePresentationPath(value);
+  if (presentationPath === null) {
+    return failure(
+      criterion,
+      `presentation must be a root-relative page path on this site made of lowercase slug segments, outside ${TALK_SLIDE_PATH_PREFIX}`,
+    );
+  }
+
+  return success(presentationPath);
+}
+
 function validateSlides(value: unknown): FieldResult<SlidePath> {
   const criterion = FIELD_CRITERIA.slides;
 
@@ -827,7 +901,20 @@ export function normalizeTalkCandidate(
   const eventUrl = validateEventUrl(candidate.eventUrl);
   const eventTypes = validateEventTypes(candidate.eventTypes);
   const tags = validateTags(candidate.tags);
-  const slides = validateSlides(candidate.slides);
+  // A talk is presented by exactly one PDF deck or exactly one page on this
+  // site. Once `presentation` is supplied, `slides` must be absent entirely and
+  // is not separately reported as missing.
+  const presentationGiven = candidate.presentation !== undefined;
+  const presentation: FieldResult<PresentationPath | null> =
+    presentationGiven && candidate.slides !== undefined
+      ? failure(
+          FIELD_CRITERIA.presentation,
+          "a talk has either slides or presentation, not both",
+        )
+      : validatePresentation(candidate.presentation);
+  const slides: FieldResult<SlidePath | null> = presentationGiven
+    ? success(null)
+    : validateSlides(candidate.slides);
   const video = validateVideoUrl(candidate.videoUrl);
   const sourceCodeUrl = validateSourceCodeUrl(candidate.sourceCodeUrl);
   const draft = validateDraft(candidate.draft);
@@ -841,6 +928,7 @@ export function normalizeTalkCandidate(
     ...issuesFrom(recordId, "eventTypes", eventTypes),
     ...issuesFrom(recordId, "tags", tags),
     ...issuesFrom(recordId, "slides", slides),
+    ...issuesFrom(recordId, "presentation", presentation),
     ...issuesFrom(recordId, "videoUrl", video),
     ...issuesFrom(recordId, "sourceCodeUrl", sourceCodeUrl),
     ...issuesFrom(recordId, "draft", draft),
@@ -855,6 +943,7 @@ export function normalizeTalkCandidate(
     !eventTypes.ok ||
     !tags.ok ||
     !slides.ok ||
+    !presentation.ok ||
     !video.ok ||
     !sourceCodeUrl.ok ||
     !draft.ok
@@ -876,7 +965,13 @@ export function normalizeTalkCandidate(
     eventTypes: eventTypes.value,
     tags: tags.value,
     slidePath: slides.value,
-    slidePublicUrl: deriveSlidePublicUrl(slides.value),
+    slidePublicUrl:
+      slides.value === null ? null : deriveSlidePublicUrl(slides.value),
+    presentationPath: presentation.value,
+    presentationPublicUrl:
+      presentation.value === null
+        ? null
+        : derivePresentationPublicUrl(presentation.value),
     video: video.value,
     sourceCodeUrl: sourceCodeUrl.value,
     draft: draft.value,

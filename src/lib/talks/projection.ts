@@ -45,6 +45,7 @@ import type {
   NormalizedTag,
   NormalizedVideo,
   PublishedTalk,
+  PresentationPath,
   SlidePath,
   TalkFilterOption,
 } from "./model.js";
@@ -121,8 +122,11 @@ export type TalkCardView = Readonly<{
   eventTypeIds: readonly string[];
   topicTags: readonly TalkTopicTagView[];
   topicTagIds: readonly string[];
-  slidePath: SlidePath;
-  slidePublicUrl: HttpsUrl;
+  /** Exactly one of `slidePath` and `presentationPath` is non-null. */
+  slidePath: SlidePath | null;
+  slidePublicUrl: HttpsUrl | null;
+  presentationPath: PresentationPath | null;
+  presentationPublicUrl: HttpsUrl | null;
   video: NormalizedVideo | null;
   sourceCodeUrl: GitHubUrl | null;
 }>;
@@ -313,6 +317,8 @@ export function projectTalkCard(
     topicTagIds: Object.freeze(topicTags.map((tag) => tag.id)),
     slidePath: talk.slidePath,
     slidePublicUrl: talk.slidePublicUrl,
+    presentationPath: talk.presentationPath,
+    presentationPublicUrl: talk.presentationPublicUrl,
     video: talk.video,
     sourceCodeUrl: talk.sourceCodeUrl,
   });

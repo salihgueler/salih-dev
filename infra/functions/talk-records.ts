@@ -307,10 +307,12 @@ async function handleRemoval(
     return jsonResponse(500, { error: "talk_record_operation_failed" });
   }
 
-  let deckObjectKey: string;
+  // A talk presented by a page on this site owns no deck to remove.
+  const deckId = "deckId" in stored.record ? stored.record.deckId : null;
+  let deckObjectKey: string | null;
   try {
     const { approvedDeckKey } = await loadDeckModule();
-    deckObjectKey = approvedDeckKey(stored.record.deckId);
+    deckObjectKey = deckId === null ? null : approvedDeckKey(deckId);
   } catch {
     return jsonResponse(500, { error: "talk_record_operation_failed" });
   }
@@ -334,12 +336,14 @@ async function handleRemoval(
   }
 
   try {
-    await s3.send(
-      new DeleteObjectCommand({
-        Bucket: bucketName,
-        Key: deckObjectKey,
-      }),
-    );
+    if (deckObjectKey !== null) {
+      await s3.send(
+        new DeleteObjectCommand({
+          Bucket: bucketName,
+          Key: deckObjectKey,
+        }),
+      );
+    }
   } catch (error) {
     if (!isMissingObject(error)) {
       logTalkStoreChange(event, {
@@ -370,7 +374,7 @@ async function handleRemoval(
     return jsonResponse(202, {
       invalidationId,
       ...(buildId === null ? {} : { buildId }),
-      deckId: stored.record.deckId,
+      ...(deckId === null ? {} : { deckId }),
       recordKey,
       status: "published",
     });
@@ -381,7 +385,7 @@ async function handleRemoval(
       invalidationId: null,
     });
     return jsonResponse(503, {
-      deckId: stored.record.deckId,
+      ...(deckId === null ? {} : { deckId }),
       error: "invalidation_not_started",
       recordKey,
     });

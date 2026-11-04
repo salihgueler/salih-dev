@@ -369,6 +369,42 @@ rejected. A complete example is:
 }
 ```
 
+#### A talk presented by a page on this site
+
+A talk that was presented from a page on this site (a live web deck, for
+example) has no PDF. Put that page's root-relative path in
+`metadata.presentation`, made of lowercase slug segments such as
+`/talks/who-teaches-the-developers/`. Full URLs, other origins, queries,
+fragments, and paths under `/talks/slides/` are rejected. The start request
+then stores the record itself with `If-None-Match: *`, so there is no upload
+grant, no PDF transfer, and no completion call:
+
+```json
+{
+  "metadata": {
+    "title": "Who teaches the developers when the educators stop?",
+    "eventName": "Example Conference",
+    "date": "2026-10-31",
+    "location": "Berlin, Germany",
+    "eventUrl": "https://conference.example/",
+    "eventTypes": ["Conference", "Session"],
+    "tags": ["AI Agents"],
+    "presentation": "/talks/who-teaches-the-developers/",
+    "draft": false
+  }
+}
+```
+
+A successful `202` returns `status: published`, `recordKey`, `recordVersion`
+(also as `etag` and the `ETag` header), and `invalidationId`, plus `buildId`
+while the rollout is active. An identity that is already stored returns
+`409 talk_identity_conflict`. `presentation` cannot be combined with
+`replaces`: remove the old record first, then create the new one. Removing a
+presentation record works like any other record and deletes no deck. The card
+shows a `Presentation` link instead of `PDF slides`, and the Markdown and
+WebMCP listings carry `Presentation` / `presentationUrl` instead of the slide
+URL.
+
 Save the response so the generated identifiers and upload form fields remain
 paired with this request:
 
@@ -946,3 +982,88 @@ environment. It fires on two or more comments API failures in a minute. Turning
 404 at once. Visitors get 3 comments an hour each. The honeypot field and the
 link limit (two per comment) catch simple bots. Everything else waits for you
 in the queue.
+
+## 14. Present a live talk
+
+The talk at `/talks/who-teaches-the-developers/` has live check-ins and
+reactions. Everything runs on salih.dev: the slides, the presenter view, the
+clicker and the audience's join page. You move the slides from any device
+after signing in; the audience joins from any network.
+
+The real-time part is an AppSync Event API in `SalihDevDelivery`
+(`salih-dev-talk-live`). Every page keeps one WebSocket open and AppSync pushes
+each change to it, so no Lambda runs per phone or per request.
+
+- `/slides/<talk>` says where the talk is. Publishing needs a sign-in from the
+  `salih-dev-talk-presenters` user pool (Cognito, one user, no self sign-up).
+  Each move is stored as the talk's state row. Anyone subscribes with the API key.
+- `/answers/<talk>`: a phone publishes its check-in answer with the API key. The
+  namespace handler (AppSync's own JavaScript runtime) checks it and stores it in
+  the `TalkLive` table, one row per phone per check-in, kept for 400 days. A
+  changed answer replaces the old row. Then the screens get it and count it.
+- `/reactions/<talk>`: checked, pushed to the screens, never stored.
+- `/sync/<talk>/<request>`: a page that opens reads the stored state (and a
+  screen reads the session's answers) so it is up to date at once.
+- The API key is public: the publisher bakes it into the talk pages
+  (`PUBLIC_TALK_LIVE_*`), with the sign-in page and its public client id. Every
+  deploy moves the key's expiry 364 days out, so deploy at least once a year or
+  the pages stop connecting.
+
+Each Reset starts a new session id, so every event's answers are kept apart
+under their own session in `TalkLive`. AppSync bills per connection minute and
+per message: about 200 phones for 40 minutes is a few cents. The Cognito Lite
+plan is free at this size.
+
+Deploy `SalihDevState` (the `TalkLive` table) before `SalihDevDelivery`, as in
+sections 3 and 4, then start a publisher build (section 5) so the talk pages get
+the live config.
+
+### The presenter account
+
+Create the one presenter user once. Cognito emails a temporary password; you
+set your own on the first sign-in:
+
+```sh
+POOL="$(aws cloudformation describe-stacks --stack-name SalihDevDelivery \
+  --profile personal --query \
+  "Stacks[0].Outputs[?OutputKey=='TalkLivePresenterPoolId'].OutputValue" \
+  --output text)"
+aws cognito-idp admin-create-user --profile personal \
+  --user-pool-id "$POOL" --username "<your email>" \
+  --user-attributes Name=email,Value="<your email>" Name=email_verified,Value=true \
+  --desired-delivery-mediums EMAIL
+```
+
+### On the day
+
+1. On the projector laptop, open
+   `https://salih.dev/talks/who-teaches-the-developers/present/` and press
+   **Sign in to present**. Then open the screen,
+   `https://salih.dev/talks/who-teaches-the-developers/`, in its own window and
+   press `F` for full screen. The screen shares the sign-in, so arrow keys and a
+   presentation clicker move the slides there too.
+2. On your phone, open `/talks/who-teaches-the-developers/clicker/` and sign in.
+   Back and Next appear, with your notes.
+3. Press **Reset rehearsal** before the talk starts.
+4. Pick the talk language under **Talk language** in the presenter view
+   (English or Türkçe). The screen, the clicker's notes and every phone switch
+   to it, and Reset keeps it. Phones show a **Read in English** / **Türkçe oku**
+   button when the talk isn't in English, so each person can read in the other
+   language. The Turkish text lives in `src/lib/talk-live/slides-tr.ts` and
+   `src/lib/talk-live/i18n.ts`; the build stops if a Turkish line is missing.
+
+A sign-in lasts 30 days on each device. Any signed-in page repeats the
+position every few seconds, so a phone that joins late catches up; with several
+open, about one does it every 3 seconds. If nobody signed in has published for
+20 seconds, phones close any open check-in and hide the reactions until a
+presenter page is back.
+
+If a move fails, the presenter view and the clicker show the error in red and
+the page goes back to where the talk really is. If it says you're signed out,
+sign in again on that page.
+
+After rehearsing, press **Reset rehearsal**. It starts a new session: the
+screen and the phones start empty and the talk goes back to slide 1. The
+rehearsal answers stay in the table under the old session.
+
+`npm run dev` still rehearses in one browser with no backend.

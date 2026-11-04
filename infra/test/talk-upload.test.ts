@@ -20,7 +20,10 @@ import type {
   APIGatewayProxyStructuredResultV2,
 } from "aws-lambda";
 
-import type { ApiTalkRecord } from "../../src/lib/talks/api-record.js" with {
+import type {
+  ApiDeckTalkRecord,
+  ApiTalkRecord,
+} from "../../src/lib/talks/api-record.js" with {
   "resolution-mode": "import",
 };
 import { handler as recordsHandler } from "../functions/talk-records";
@@ -246,7 +249,7 @@ function byteBody(value: Uint8Array) {
 function storedRecord(
   deckId: string,
   overrides: Readonly<{ title?: string; date?: string }> = {},
-): ApiTalkRecord {
+): ApiDeckTalkRecord {
   const title = overrides.title ?? metadata.title;
   const date = overrides.date ?? metadata.date;
   const talkIdentity = deriveTalkIdentity(date, title);
@@ -267,7 +270,7 @@ function storedRecord(
     },
   };
   const parsed = parseApiTalkRecord(value);
-  if (parsed === null)
+  if (parsed === null || !("deckId" in parsed))
     assert.fail("The integration stored-record fixture is invalid");
   return parsed;
 }
@@ -539,6 +542,163 @@ test("talk upload handlers integrate through stubbed AWS clients", async (t) => 
         .sort();
       assert.deepEqual(members, ["slides", "storageKey", "unexpectedTop"]);
       assert.equal(calls.length, 1);
+    },
+  );
+
+  await t.test(
+    "publishes a presentation talk directly, with no upload grant",
+    async () => {
+      const presentation = "/talks/who-teaches-the-developers/";
+      const talkIdentity = deriveTalkIdentity(metadata.date, metadata.title);
+      const recordKey = deriveTalkRecordKey(talkIdentity);
+      const sequence: string[] = [];
+      let storedBody: unknown = null;
+      s3Send = async (command) => {
+        sequence.push(commandName(command));
+        if (command instanceof GetObjectCommand) {
+          assert.equal(command.input.Key, recordObjectKey(recordKey));
+          throw s3Error(404);
+        }
+        if (command instanceof PutObjectCommand) {
+          assert.equal(command.input.Key, recordObjectKey(recordKey));
+          assert.equal(command.input.IfNoneMatch, "*");
+          storedBody = JSON.parse(String(command.input.Body));
+          return { ETag: '"presentation-v1"' };
+        }
+        throw new Error(`Unexpected S3 command: ${commandName(command)}`);
+      };
+      cloudFrontSend = async (command) => {
+        assert.ok(command instanceof CreateInvalidationCommand);
+        sequence.push("invalidate");
+        return { Invalidation: { Id: "presentation-invalidation" } };
+      };
+
+      const response = await invokeStart(
+        startEvent(JSON.stringify({ metadata: { ...metadata, presentation } })),
+      );
+      assert.equal(response.statusCode, 202);
+      const body = responseBody(response);
+      assert.equal(body.status, "published");
+      assert.equal(body.recordKey, recordKey);
+      assert.equal(body.recordVersion, '"presentation-v1"');
+      assert.equal(body.invalidationId, "presentation-invalidation");
+      assert.equal(body.upload, undefined);
+      assert.equal(body.deckId, undefined);
+      assert.deepEqual(sequence, [
+        `get:${recordObjectKey(recordKey)}`,
+        `put:${recordObjectKey(recordKey)}`,
+        "invalidate",
+      ]);
+
+      const parsed = parseApiTalkRecord(storedBody);
+      assert.ok(parsed !== null);
+      assert.ok(!("deckId" in parsed));
+      assert.equal(parsed.frontmatter.presentation, presentation);
+      assert.equal(parsed.frontmatter.slides, undefined);
+    },
+  );
+
+  await t.test(
+    "refuses a presentation talk whose identity is already stored",
+    async () => {
+      const fixture = storedRecord(OTHER_DECK_ID);
+      const calls: string[] = [];
+      s3Send = async (command) => {
+        calls.push(commandName(command));
+        if (command instanceof GetObjectCommand) {
+          return {
+            Body: stringBody(serializeApiTalkRecord(fixture)),
+            ETag: RECORD_ETAG,
+          };
+        }
+        throw new Error(`Unexpected S3 command: ${commandName(command)}`);
+      };
+      cloudFrontSend = async () => {
+        assert.fail("A refused presentation talk must not invalidate");
+      };
+
+      const response = await invokeStart(
+        startEvent(
+          JSON.stringify({
+            metadata: { ...metadata, presentation: "/talks/x/" },
+          }),
+        ),
+      );
+      assert.equal(response.statusCode, 409);
+      assert.equal(responseBody(response).error, "talk_identity_conflict");
+      assert.deepEqual(calls, [`get:${recordObjectKey(fixture.recordKey)}`]);
+    },
+  );
+
+  await t.test(
+    "maps a lost presentation create race to an identity conflict",
+    async () => {
+      s3Send = async (command) => {
+        if (command instanceof GetObjectCommand) throw s3Error(404);
+        if (command instanceof PutObjectCommand) throw s3Error(412);
+        throw new Error(`Unexpected S3 command: ${commandName(command)}`);
+      };
+      cloudFrontSend = async () => {
+        assert.fail("A lost create race must not invalidate");
+      };
+
+      const response = await invokeStart(
+        startEvent(
+          JSON.stringify({
+            metadata: { ...metadata, presentation: "/talks/x/" },
+          }),
+        ),
+      );
+      assert.equal(response.statusCode, 409);
+      assert.equal(responseBody(response).error, "talk_identity_conflict");
+    },
+  );
+
+  await t.test(
+    "removes a presentation talk without touching any deck",
+    async () => {
+      const presentationRecord = parseApiTalkRecord({
+        schemaVersion: 1,
+        talkIdentity: deriveTalkIdentity(metadata.date, metadata.title),
+        recordKey: deriveTalkRecordKey(
+          deriveTalkIdentity(metadata.date, metadata.title),
+        ),
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        frontmatter: { ...metadata, presentation: "/talks/x/" },
+      });
+      assert.ok(presentationRecord !== null);
+      const sequence: string[] = [];
+      s3Send = async (command) => {
+        sequence.push(commandName(command));
+        if (command instanceof GetObjectCommand) {
+          return {
+            Body: stringBody(serializeApiTalkRecord(presentationRecord)),
+            ETag: RECORD_ETAG,
+          };
+        }
+        if (command instanceof DeleteObjectCommand) return {};
+        throw new Error(`Unexpected S3 command: ${commandName(command)}`);
+      };
+      cloudFrontSend = async () => {
+        sequence.push("invalidate");
+        return { Invalidation: { Id: "removal-invalidation" } };
+      };
+
+      const response = await invokeRecords(
+        recordsEvent({
+          method: "DELETE",
+          recordKey: presentationRecord.recordKey,
+          headers: removalHeaders(),
+        }),
+      );
+      assert.equal(response.statusCode, 202);
+      assert.equal(responseBody(response).deckId, undefined);
+      assert.deepEqual(sequence, [
+        `get:${recordObjectKey(presentationRecord.recordKey)}`,
+        `delete:${recordObjectKey(presentationRecord.recordKey)}`,
+        "invalidate",
+      ]);
     },
   );
 

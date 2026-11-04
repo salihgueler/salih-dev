@@ -156,9 +156,14 @@ function conflictIssues(records: readonly IdentifiedTalk[]): ValidationIssue[] {
     identityGroup.push(record);
     identityGroups.set(record.identity, identityGroup);
 
-    const slideGroup = slideGroups.get(record.talk.slidePath) ?? [];
+    // Talks with a presentation page own no slide path, so they cannot
+    // collide on one. Several talks may link the same page (one deck shown
+    // at more than one event).
+    const slidePath = record.talk.slidePath;
+    if (slidePath === null) continue;
+    const slideGroup = slideGroups.get(slidePath) ?? [];
     slideGroup.push(record);
-    slideGroups.set(record.talk.slidePath, slideGroup);
+    slideGroups.set(slidePath, slideGroup);
   }
 
   const issues: ValidationIssue[] = [];
@@ -229,7 +234,13 @@ async function validateRecord(
     ...(asset !== null && !asset.ok ? asset.issues : []),
   ];
 
-  if (!normalized.ok || asset === null || !asset.ok) {
+  if (!normalized.ok || (asset !== null && !asset.ok)) {
+    return Object.freeze({ talk: null, issues: Object.freeze(issues) });
+  }
+
+  // A talk with a presentation page has no deck to prove. A talk with a deck
+  // must have passed asset validation; normalization guarantees exactly one.
+  if (normalized.talk.slidePath !== null && asset === null) {
     return Object.freeze({ talk: null, issues: Object.freeze(issues) });
   }
 
@@ -238,7 +249,7 @@ async function validateRecord(
   // asset validation.
   const talk: ValidatedTalk = Object.freeze({
     ...normalized.talk,
-    slideFilePath: asset.asset.slideFilePath,
+    slideFilePath: asset === null ? null : asset.asset.slideFilePath,
   });
 
   return Object.freeze({ talk, issues: Object.freeze(issues) });

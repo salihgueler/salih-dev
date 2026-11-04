@@ -31,6 +31,7 @@ function createStacks() {
     hostedZone: state.hostedZone,
     readerCountsTable: state.readerCountsTable,
     commentsTable: state.commentsTable,
+    talkLiveTable: state.talkLiveTable,
   });
   return {
     app,
@@ -343,7 +344,8 @@ test("configures isolated talk functions, environments, and one-month logs", () 
       path: "/ContentApi/TalkUploadStartFunction/Resource",
       logPath: "/ContentApi/TalkUploadStartLogs/Resource",
       memory: 256,
-      publisher: false,
+      // Publishes a presentation talk directly (no deck to complete).
+      publisher: true,
       timeout: 10,
     },
     {
@@ -527,13 +529,22 @@ test("grants each talk handler only its task-scoped actions and prefixes", () =>
     delivery,
     "/ContentApi/TalkUploadStartFunction/ServiceRole/DefaultPolicy/Resource",
   );
-  assert.equal(start.length, 3);
+  // The start request publishes a presentation talk itself, so it can store a
+  // record, invalidate the Talks routes, and (during the rollout) start the
+  // publisher build, exactly like upload completion.
+  assert.equal(start.length, 5);
   assertStatement(start[0], ["s3:ListBucket"], "ContentBucket");
   assert.deepEqual(start[0].Condition, {
     StringLike: { "s3:prefix": ["talks/records/*"] },
   });
   assertStatement(start[1], ["s3:PutObject"], "/talks/pending/*");
-  assertStatement(start[2], ["s3:GetObject"], "/talks/records/*");
+  assertStatement(
+    start[2],
+    ["s3:GetObject", "s3:PutObject"],
+    "/talks/records/*",
+  );
+  assertStatement(start[3], ["cloudfront:CreateInvalidation"], "distribution/");
+  assertStatement(start[4], ["codebuild:StartBuild"], "Publisher");
 
   const completion = policyStatements(
     delivery,
@@ -676,10 +687,15 @@ test("adds no extra storage, identity, or public editor surface", () => {
   delivery.resourceCountIs("AWS::S3::Bucket", 2);
   delivery.resourceCountIs("AWS::IAM::User", 0);
   delivery.resourceCountIs("AWS::IAM::AccessKey", 0);
-  delivery.resourceCountIs("AWS::Cognito::UserPool", 0);
+  // One user pool: the live talk's presenter sign-in, which can only move a
+  // talk's slides on the Event API. The content API stays root-only.
+  delivery.resourceCountIs("AWS::Cognito::UserPool", 1);
+  delivery.hasResourceProperties("AWS::Cognito::UserPool", {
+    AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
+  });
   delivery.resourceCountIs("AWS::Cognito::IdentityPool", 0);
-  // The reader-counts and comments tables, both in the state stack.
-  state.resourceCountIs("AWS::DynamoDB::GlobalTable", 2);
+  // The reader-counts, comments and live talk tables, all in the state stack.
+  state.resourceCountIs("AWS::DynamoDB::GlobalTable", 3);
   delivery.resourceCountIs("AWS::DynamoDB::GlobalTable", 0);
   // Three Function URLs, the render origin, the reader-counts API and the
   // comments API, all IAM-authed (reachable only through CloudFront via OAC),

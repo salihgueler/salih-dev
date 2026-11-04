@@ -68,6 +68,7 @@ test("parseStoredRecord derives the api/ collection id from the record key", () 
   const result = parseStoredRecord(object);
   assert.ok(result !== null);
   assert.equal(result.id, `api/${result.record.recordKey}`);
+  assert.ok("deckId" in result.record);
   assert.equal(result.record.deckId, DECK_A);
 });
 

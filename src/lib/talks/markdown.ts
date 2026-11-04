@@ -120,7 +120,13 @@ function serializeTalkSection(talk: PublishedTalk): string {
     // own line, only when the talk carries at least one, so the machine-readable
     // representation never conflates them with the event types above.
     ...(talk.tags.length === 0 ? [] : [`Tags: ${topicTags}`]),
-    `Slides: ${autolink(talk.slidePublicUrl)}`,
+    // Exactly one of the two is present: a PDF deck or a page on this site.
+    ...(talk.slidePublicUrl === null
+      ? []
+      : [`Slides: ${autolink(talk.slidePublicUrl)}`]),
+    ...(talk.presentationPublicUrl === null
+      ? []
+      : [`Presentation: ${autolink(talk.presentationPublicUrl)}`]),
     ...(talk.video === null ? [] : [`Video: ${autolink(talk.video.sourceUrl)}`]),
     ...(talk.sourceCodeUrl === null
       ? []

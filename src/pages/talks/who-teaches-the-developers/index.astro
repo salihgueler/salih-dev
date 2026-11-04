@@ -1,0 +1,12 @@
+---
+import TalkScreen from "../../../components/TalkScreen.astro";
+import TalkLayout from "../../../layouts/TalkLayout.astro";
+import { TALK_TITLE } from "../../../lib/talk-live/slides";
+---
+
+<TalkLayout
+  title={`${TALK_TITLE} | Salih Güler`}
+  description="Slides for Salih Güler's keynote on AI, learning and developer education, with live audience check-ins."
+>
+  <TalkScreen />
+</TalkLayout>

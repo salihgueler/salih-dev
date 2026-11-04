@@ -199,7 +199,15 @@ export async function materializeApiTalks(options = {}) {
   await Promise.all(
     plan.records.flatMap((record) => [
       writeFile(record.recordPath, record.document, "utf8"),
-      copyFile(path.join(deckCacheRoot, record.deckSource), record.deckTarget),
+      // A talk presented by a page on this site has no deck to copy.
+      ...(record.deckSource === null || record.deckTarget === null
+        ? []
+        : [
+            copyFile(
+              path.join(deckCacheRoot, record.deckSource),
+              record.deckTarget,
+            ),
+          ]),
     ]),
   );
 

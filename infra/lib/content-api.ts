@@ -115,7 +115,9 @@ export class ContentApi extends Construct {
         bundling: { minify: true, target: "node24" },
         depsLockFilePath: lockFile,
         entry: path.resolve(__dirname, "../functions/talk-upload-start.ts"),
-        environment: commonEnvironment,
+        // A presentation talk is published by the start request itself, so it
+        // invalidates the Talks routes like upload completion does.
+        environment: invalidatingEnvironment,
         logGroup: talkUploadStartLogs,
         memorySize: 256,
         projectRoot,
@@ -273,10 +275,18 @@ export class ContentApi extends Construct {
         resources: [pendingTalkObjectsArn],
       }),
     );
+    // PutObject on records stores a presentation talk, which has no deck to
+    // complete. The handler only ever writes it with If-None-Match: *.
     talkUploadStartFunction.addToRolePolicy(
       new iam.PolicyStatement({
-        actions: ["s3:GetObject"],
+        actions: ["s3:GetObject", "s3:PutObject"],
         resources: [apiTalkRecordsArn],
+      }),
+    );
+    talkUploadStartFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["cloudfront:CreateInvalidation"],
+        resources: [distributionArn],
       }),
     );
 
@@ -355,6 +365,7 @@ export class ContentApi extends Construct {
     if (props.rolloutActive) {
       for (const fn of [
         writeFunction,
+        talkUploadStartFunction,
         talkUploadCompleteFunction,
         talkRecordsFunction,
       ]) {

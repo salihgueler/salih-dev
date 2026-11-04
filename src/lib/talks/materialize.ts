@@ -1,6 +1,7 @@
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import {
+  isDeckTalkRecord,
   parseApiTalkRecord,
   toTalkFrontmatterDocument,
   type ApiTalkRecord,
@@ -10,9 +11,12 @@ import {
 export type MaterializedApiTalk = Readonly<{
   recordPath: string;
   document: string;
-  /** File name relative to the publisher's approved-deck cache root. */
-  deckSource: string;
-  deckTarget: string;
+  /**
+   * File name relative to the publisher's approved-deck cache root. Both deck
+   * fields are null for a talk presented by a page on this site.
+   */
+  deckSource: string | null;
+  deckTarget: string | null;
 }>;
 
 /** An otherwise valid record excluded because its approved deck is unavailable. */
@@ -127,6 +131,22 @@ export function planMaterialization(
     }
     seenRecordKeys.add(record.recordKey);
 
+    const recordFileName = `${record.recordKey}.md`;
+
+    // A talk presented by a page on this site owns no deck: it is always
+    // materialized and never skipped for an absent deck.
+    if (!isDeckTalkRecord(record)) {
+      plannedRecords.push(
+        Object.freeze({
+          recordPath: ownedChild(recordRoot, recordFileName, "recordPath"),
+          document: toTalkFrontmatterDocument(record),
+          deckSource: null,
+          deckTarget: null,
+        }),
+      );
+      continue;
+    }
+
     if (!availableDeckIds.has(record.deckId)) {
       skippedRecords.push(
         Object.freeze({
@@ -144,7 +164,6 @@ export function planMaterialization(
     }
     selectedDeckIds.add(record.deckId);
 
-    const recordFileName = `${record.recordKey}.md`;
     const deckFileName = `${record.deckId}.pdf`;
     plannedRecords.push(
       Object.freeze({

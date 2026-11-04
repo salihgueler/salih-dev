@@ -79,6 +79,10 @@ const shapeMessages = {
     "6.7",
     "slides must reference exactly one root-relative PDF path, not a list or object",
   ),
+  presentation: criterionMessage(
+    "6.7",
+    "presentation must be omitted or be exactly one root-relative page path, not a list or object",
+  ),
   videoUrl: criterionMessage(
     "2.8",
     "videoUrl must be omitted entirely or supplied once as a single text value",
@@ -127,7 +131,10 @@ const talkSchema = z
           error: shapeMessages.tags,
         })
         .optional(),
-      slides: z.string({ error: shapeMessages.slides }),
+      slides: z.string({ error: shapeMessages.slides }).optional(),
+      presentation: z
+        .string({ error: shapeMessages.presentation })
+        .optional(),
       videoUrl: z.string({ error: shapeMessages.videoUrl }).optional(),
       sourceCodeUrl: z
         .string({ error: shapeMessages.sourceCodeUrl })

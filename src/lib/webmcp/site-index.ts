@@ -44,7 +44,9 @@ export type IndexedTalk = Readonly<{
   location: string;
   eventTypes: readonly string[];
   topics: readonly string[];
-  slidesUrl: string;
+  // Exactly one of the two is non-null: a PDF deck or a page on this site.
+  slidesUrl: string | null;
+  presentationUrl: string | null;
   videoUrl: string | null;
   sourceCodeUrl: string | null;
 }>;
@@ -156,6 +158,7 @@ export function buildSiteIndex(input: SiteIndexInput): SiteIndex {
       eventTypes: card.tags.map((tag) => tag.label),
       topics: card.topicTags.map((tag) => tag.label),
       slidesUrl: card.slidePublicUrl,
+      presentationUrl: card.presentationPublicUrl,
       videoUrl: card.video?.sourceUrl ?? null,
       sourceCodeUrl: card.sourceCodeUrl,
     })),

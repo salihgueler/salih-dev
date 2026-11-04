@@ -1,0 +1,51 @@
+---
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/ibm-plex-mono/700.css";
+import "../styles/talk-live.css";
+import { canonicalUrl } from "../lib/discovery";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Presenter and phone pages are tools, not documents: keep them out of search. */
+  noindex?: boolean;
+  /** Override the canonical path, e.g. per-slide pages point at the talk. */
+  canonical?: string;
+}
+
+const { title, description, noindex = false } = Astro.props;
+const canonical = canonicalUrl(Astro.props.canonical ?? Astro.url.pathname);
+
+// The live room's public AppSync config and the presenter sign-in. The
+// publisher build sets these from the SalihDevDelivery stack; without them
+// (npm run dev) the pages rehearse in one browser.
+const liveHttp = import.meta.env.PUBLIC_TALK_LIVE_HTTP_URL ?? "";
+const liveRealtime = import.meta.env.PUBLIC_TALK_LIVE_REALTIME_URL ?? "";
+const liveApiKey = import.meta.env.PUBLIC_TALK_LIVE_API_KEY ?? "";
+const liveAuthUrl = import.meta.env.PUBLIC_TALK_LIVE_AUTH_URL ?? "";
+const liveClientId = import.meta.env.PUBLIC_TALK_LIVE_CLIENT_ID ?? "";
+const liveConfig =
+  liveHttp !== "" && liveRealtime !== "" && liveApiKey !== ""
+    ? JSON.stringify({ http: liveHttp, realtime: liveRealtime, apiKey: liveApiKey, authUrl: liveAuthUrl, clientId: liveClientId })
+    : null;
+---
+
+<!doctype html>
+<html lang="en" class="tl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {liveConfig !== null && <meta name="talk-live-config" content={liveConfig} />}
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

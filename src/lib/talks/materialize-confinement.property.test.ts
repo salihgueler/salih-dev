@@ -6,7 +6,7 @@ import fc from "fast-check";
 
 import {
   API_TALK_RECORD_SCHEMA_VERSION,
-  type ApiTalkRecord,
+  type ApiDeckTalkRecord,
 } from "./api-record.js";
 import {
   DECK_MAX_BYTES,
@@ -26,7 +26,7 @@ const CREATED_AT = "2026-01-01T00:00:00.000Z";
 const UPDATED_AT = "2026-01-02T00:00:00.000Z";
 
 type MaterializationScenario = Readonly<{
-  records: readonly ApiTalkRecord[];
+  records: readonly ApiDeckTalkRecord[];
   selectedDeckIds: readonly DeckId[];
   orphanDeckIds: readonly DeckId[];
   unreferencedDeckIds: readonly DeckId[];
@@ -46,7 +46,13 @@ const staleNamesArbitrary = fc.uniqueArray(
   { minLength: 1, maxLength: 6 },
 );
 
-function makeRecord(deckId: DeckId, index: number): ApiTalkRecord {
+/** Every scenario record owns a deck, so every planned entry has deck paths. */
+function deckPath(value: string | null): string {
+  if (value === null) assert.fail("a deck record planned no deck path");
+  return value;
+}
+
+function makeRecord(deckId: DeckId, index: number): ApiDeckTalkRecord {
   const date = `2026-01-${String(index + 1).padStart(2, "0")}`;
   const title = `Materialized API talk ${deckId}`;
   const talkIdentity = deriveTalkIdentity(date, title);
@@ -210,8 +216,8 @@ test("Property 10: materialization is confined to the code-owned API namespace",
       assert.equal(plan.records.length, scenario.selectedDeckIds.length);
       assert.equal(plan.skipped.length, scenario.orphanDeckIds.length);
 
-      const plannedDeckSources = plan.records.map((entry) => entry.deckSource);
-      const plannedDeckTargets = plan.records.map((entry) => entry.deckTarget);
+      const plannedDeckSources = plan.records.map((entry) => deckPath(entry.deckSource));
+      const plannedDeckTargets = plan.records.map((entry) => deckPath(entry.deckTarget));
       assert.equal(new Set(plannedDeckSources).size, plan.records.length);
       assert.equal(new Set(plannedDeckTargets).size, plan.records.length);
       assert.deepEqual(
@@ -226,10 +232,10 @@ test("Property 10: materialization is confined to the code-owned API namespace",
           true,
         );
         assert.equal(
-          isDirectOwnedChild(canonical.slideRoot, entry.deckTarget),
+          isDirectOwnedChild(canonical.slideRoot, deckPath(entry.deckTarget)),
           true,
         );
-        assert.equal(entry.deckSource, basename(entry.deckTarget));
+        assert.equal(entry.deckSource, basename(deckPath(entry.deckTarget)));
       }
 
       for (const deckId of scenario.unreferencedDeckIds) {
@@ -248,7 +254,7 @@ test("Property 10: materialization is confined to the code-owned API namespace",
         ...staleGeneratedPaths,
         ...plan.records.flatMap((entry) => [
           entry.recordPath,
-          entry.deckTarget,
+          deckPath(entry.deckTarget),
         ]),
       ]);
 
