@@ -1,92 +1,113 @@
 # Agent instructions
 
-## Project shape
+## Project context
 
-- The Astro application is at the repository root and builds to `dist/`.
-- AWS CDK infrastructure is a separate TypeScript package under `infra/`.
-- Existing architecture and operations documentation lives in `README.md`,
-  `DEPLOY.md`, `docs/aws-migration.md`, and `docs/agent-readiness.md`.
-- Do not create additional Markdown documentation unless the user explicitly
-  requests it; update the relevant existing document instead.
+salih.dev is Salih Güler's personal website: an Astro app at the repository
+root, served from AWS through CloudFront.
 
-## Local development
+- The Astro app builds to `dist/`.
+- The AWS CDK infrastructure is a separate TypeScript package in `infra/`.
+- Production runs in the `personal` AWS CLI profile in `us-east-1`.
+- The content API is root-only by Salih's decision, with temporary `aws login`
+  credentials.
+- `CLAUDE.md` is a symlink to this file. Edit `AGENTS.md` only.
 
-Use Astro background mode for a long-lived development server:
+## Where to look
 
-```sh
-npm run dev -- --background
-npm run astro -- dev status
-npm run astro -- dev logs
-npm run astro -- dev stop
-```
+Read only the file the task needs:
 
-Before reporting an application or content change complete, run:
+- Architecture and operations: `README.md`, `DEPLOY.md`,
+  `docs/aws-migration.md`, `docs/agent-readiness.md`.
+- Original site goals and non-goals: `spec.md`.
+- Feature work: `.kiro/specs/<feature>/`. Read `prd.md` for the why, then
+  `requirements.md`, `design.md` and `tasks.md`.
+- Planning and design questions: the `grill-me` skill in `.kiro/skills/`.
+- AWS documentation and account lookups: the AWS MCP server in
+  `.kiro/settings/mcp.json`.
 
-```sh
-npm test
-npm run check
-npm run build
-npm run verify:build
-```
+## Rules
 
-Before reporting an infrastructure change complete, also run from `infra/`:
+### Verification
 
-```sh
-npm run build
-npm test
-npm run synth
-```
+- You MUST run these before you report an app or content change as complete:
 
-Do not add unit tests unless the user explicitly requests them. Existing tests
-must continue to pass.
+  ```sh
+  npm test
+  npm run check
+  npm run build
+  npm run verify:build
+  ```
 
-## Content synchronization
+- You MUST also run these from `infra/` before you report an infrastructure
+  change as complete:
 
-- DEV articles are synchronized with `npm run import:dev`.
-- Preserve reviewed metadata in `scripts/import-dev.mjs`.
-- DEV banner frontmatter must use `https://salih.dev/images/blog/...`.
-- `public/images/blog/` and `.cache/` are generated and intentionally ignored;
-  do not commit their contents.
-- Do not weaken `scripts/verify-static-build.mjs` to accept upstream DEV image
-  proxies or missing machine-readable representations.
+  ```sh
+  npm run build
+  npm test
+  npm run synth
+  ```
 
-## Privacy and observability
+- Existing tests MUST keep passing.
+- DO NOT add unit tests unless Salih asks for them.
+- For a long-running dev server, ALWAYS use Astro background mode:
 
-CloudFront analytics must remain aggregate and privacy-first. Do not add these
-fields to standard logging:
+  ```sh
+  npm run dev -- --background
+  npm run astro -- dev status
+  npm run astro -- dev logs
+  npm run astro -- dev stop
+  ```
 
-- client IP or forwarded IP
-- cookies
-- query strings
-- user agent
-- full referrer
-- browser or device identifiers
+### Documentation
 
-Keep analytics storage private, TLS-only, SSE-S3 encrypted, and limited to the
-90-day lifecycle unless the user explicitly approves a policy change. Keep the
-Athena dashboard widget read-only, without a public endpoint, and retain its
-one-hour result reuse plus one-week Lambda log retention. Prefer service-default
-metrics and the scheduled Lambda homepage checker over paid CloudFront additional
-metrics or browser canaries.
+- DO NOT create new Markdown documentation unless Salih asks for it. Update the
+  existing document instead.
 
-## AWS deployment safety
+### Content synchronization
 
-- Production uses the `personal` AWS CLI profile in `us-east-1`.
-- Verify the account before every deployment with
+- ALWAYS sync DEV articles with `npm run import:dev`.
+- NEVER drop the reviewed metadata in `scripts/import-dev.mjs`.
+- DEV banner frontmatter MUST use `https://salih.dev/images/blog/...`.
+- NEVER commit `public/images/blog/` or `.cache/`. Both are generated and ignored.
+- NEVER weaken `scripts/verify-static-build.mjs` to accept DEV image proxies or
+  missing machine-readable representations.
+
+### Privacy and observability
+
+- CloudFront analytics MUST stay aggregate. NEVER add these fields to standard
+  logging:
+  - client IP or forwarded IP
+  - cookies
+  - query strings
+  - user agent
+  - full referrer
+  - browser or device identifiers
+- Analytics storage MUST stay private, TLS-only, SSE-S3 encrypted and on the
+  90-day lifecycle. DO NOT change that policy without Salih's approval.
+- The Athena dashboard widget MUST stay read-only with no public endpoint, with
+  one-hour result reuse and one-week Lambda log retention.
+- ALWAYS use service-default metrics and the scheduled Lambda homepage checker.
+  DO NOT add paid CloudFront additional metrics or browser canaries.
+
+### AWS deployment safety
+
+- NEVER deploy without Salih's explicit approval. Deployments create billable
+  resources.
+- ALWAYS verify the account first with
   `aws sts get-caller-identity --profile personal`.
-- Run CDK diff with `--profile personal --strict --no-change-set` first.
-- Deploy `SalihDevState` before `SalihDevDelivery`.
-- Deployment creates billable resources and requires explicit user approval.
-- DNS cutover is a separate high-risk action. Never change Squarespace
-  nameservers without separate explicit approval and a complete DNS inventory.
-- Retained state and analytics buckets may survive stack deletion; do not delete
-  production resources or disable retention protections without approval.
-- The content API is root-only by explicit user decision. Keep the exact root ARN
-  allowlist, use temporary `aws login` credentials, and never create a root access
-  key or add another content editor without explicit approval.
+- ALWAYS run CDK diff first with `--profile personal --strict --no-change-set`.
+- ALWAYS deploy `SalihDevState` before `SalihDevDelivery`.
+- NEVER change the Squarespace nameservers without separate explicit approval
+  and a complete DNS inventory.
+- NEVER delete production resources or turn off retention protections without
+  approval. Retained state and analytics buckets can survive stack deletion.
+- Keep the exact root ARN allowlist on the content API. NEVER create a root
+  access key or add another content editor without explicit approval.
+- Use the AWS MCP server for read-only lookups. NEVER run a mutating AWS call
+  through it without Salih's approval.
 
-## Git
+### Git
 
-Do not commit or push unless requested. When committing, keep each commit to one
-logical purpose, stage only the intended files, preserve hooks, and never push
-directly to the protected branch.
+- DO NOT commit or push unless Salih asks.
+- Keep each commit to one logical purpose and stage only the intended files.
+- NEVER skip hooks and NEVER push directly to `main`.
