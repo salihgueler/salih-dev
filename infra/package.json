@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit",
     "test": "node --import tsx --test test/**/*.test.ts",
+    "test:emulator": "./scripts/with-emulator.sh node --import tsx --test test/emulator/*.ts",
     "synth": "cdk synth --strict",
     "diff": "cdk diff --strict",
     "deploy:state": "cdk deploy SalihDevState --strict",
