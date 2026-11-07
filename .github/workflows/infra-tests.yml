@@ -1,0 +1,54 @@
+name: Infrastructure tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: infra
+
+jobs:
+  unit:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  emulator:
+    name: Integration tests against AWS Emulator
+    # Turned off until the public install command exists. To turn it on, fill in
+    # the install step and set the repository variable AWS_EMULATOR_READY to true.
+    if: vars.AWS_EMULATOR_READY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - name: Install AWS Emulator
+        run: |
+          # Replace these two lines with the install command from the AWS Emulator
+          # documentation, pinned to one version so coverage doesn't change under the tests.
+          echo "::error::Add the AWS Emulator install command to this step."
+          exit 1
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: npm run test:emulator
