@@ -58,5 +58,46 @@ export const GET: APIRoute = () =>
           },
         },
       },
+      "/mcp": {
+        post: {
+          summary:
+            "Call the read-only MCP server (Streamable HTTP, stateless JSON-RPC 2.0)",
+          description:
+            "Send one JSON-RPC message per request. Supports initialize, ping, tools/list, and tools/call with the same read-only tools the pages register through WebMCP. No authentication.",
+          requestBody: {
+            required: true,
+            content: { "application/json": {} },
+          },
+          responses: {
+            "200": {
+              description: "JSON-RPC response",
+              content: { "application/json": {} },
+            },
+            "202": { description: "Notification accepted" },
+          },
+        },
+      },
+      "/.well-known/api-catalog": {
+        get: {
+          summary: "Read the RFC 9727 API catalog",
+          responses: {
+            "200": {
+              description: "API catalog linkset",
+              content: { "application/linkset+json": {} },
+            },
+          },
+        },
+      },
+      "/.well-known/ai-catalog.json": {
+        get: {
+          summary: "Read the Agentic Resource Discovery (ARD) capability manifest",
+          responses: {
+            "200": {
+              description: "AI catalog",
+              content: { "application/json": {} },
+            },
+          },
+        },
+      },
     },
   });

@@ -9,20 +9,40 @@ The application exposes its locally verifiable readiness state at:
 
 ## DNS-AID
 
-DNS-AID remains marked unavailable because the discovery convention and TXT
-owner name have not been finalized. Route 53 infrastructure is managed in this
-repository, but DNS publication is intentionally separate from stack deployment.
+The state stack publishes three discovery records in the Route 53 zone:
 
-After domain cutover and confirmation of the current DNS-AID specification, add
-a TXT record to the Route 53 hosted zone that points agents to the readiness
-manifest:
+- `_index._agents.salih.dev` SVCB `1 salih.dev. alpn="h3,h2" port=443`, the
+  organization index entry point. Agents read the list itself from
+  `/.well-known/ai-catalog.json`.
+- `_mcp._agents.salih.dev` SVCB `1 salih.dev. alpn="mcp,h3,h2" port=443`, the
+  public MCP server. Its card is `/.well-known/mcp/server-card.json`, and its
+  endpoint is `https://salih.dev/mcp`.
+- `_catalog._agents.salih.dev` TXT `url=https://salih.dev/.well-known/ai-catalog.json`,
+  the ARD pointer to the capability manifest.
 
-```text
-manifest=https://salih.dev/.well-known/agent-readiness.json
-```
+The CDK SVCB construct supports only registered SvcParamKeys, so the records
+carry no experimental `keyNNNNN` parameters.
 
-Confirm the owner name and version marker against the current DNS-AID
-specification before publishing; emerging discovery conventions may change.
+The zone is signed with DNSSEC by a Route 53 key-signing key backed by a
+retained KMS key. Signing protects nothing until the DS record is published at
+the registrar. See DEPLOY.md, section 15.
+
+## Discovery documents
+
+- `/.well-known/api-catalog`: RFC 9727 linkset. The file has no extension, so
+  the viewer-request function skips the index rewrite for that exact path, and
+  the viewer-response function sets `application/linkset+json`.
+- `/.well-known/ai-catalog.json`: ARD manifest, served with
+  `Access-Control-Allow-Origin: *`. `robots.txt` has an `Agentmap` line for it
+  and every page has `<link rel="ai-catalog">`.
+- `/.well-known/mcp/server-card.json`: MCP Server Card for the server at `/mcp`.
+- Every canonical page, including `/`, sends RFC 8288 `Link` headers for
+  `canonical`, `alternate`, `api-catalog`, `service-desc` (OpenAPI) and
+  `service-doc` (`/llms.txt`).
+
+OAuth and OIDC discovery documents and `auth.md` are not published. No API on
+the site accepts OAuth tokens: public content needs no authentication, and the
+content API uses IAM (SigV4) for Salih's own tooling only.
 
 ## Talks representations
 

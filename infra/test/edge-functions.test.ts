@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   viewerDeckRequestCode,
   viewerImageRequestCode,
+  viewerRenderRequestCode,
   viewerRequestCode,
   viewerResponseCode,
 } from "../lib/edge-functions";
@@ -108,7 +109,70 @@ test("advertises canonical and alternate representations", () => {
     result.headers.link.value,
     /<https:\/\/salih\.dev\/blog\/static-astro\.md>; rel="alternate"/,
   );
-  assert.match(result.headers.link.value, /api\/catalog\.json/);
+  assert.match(result.headers.link.value, /api\/openapi\.json>; rel="service-desc"/);
+  assert.match(result.headers.link.value, /\.well-known\/api-catalog>; rel="api-catalog"/);
+});
+
+test("the home page served by the render origin advertises discovery links", () => {
+  const result = responseHandler()({
+    request: request("/"),
+    response: { headers: {}, statusCode: 200 },
+  });
+
+  assert.match(result.headers.link.value, /<https:\/\/salih\.dev\/>; rel="canonical"/);
+  assert.match(result.headers.link.value, /<https:\/\/salih\.dev\/index\.md>; rel="alternate"/);
+  assert.match(
+    result.headers.link.value,
+    /<https:\/\/salih\.dev\/\.well-known\/api-catalog>; rel="api-catalog"/,
+  );
+  assert.match(result.headers.link.value, /<https:\/\/salih\.dev\/llms\.txt>; rel="service-doc"/);
+});
+
+test("the API catalog keeps its path and is served as an RFC 9727 linkset", () => {
+  const forwarded = requestHandler()({ request: request("/.well-known/api-catalog") }) as Request;
+  assert.equal(forwarded.uri, "/.well-known/api-catalog");
+
+  const result = responseHandler()({
+    request: request("/.well-known/api-catalog"),
+    response: { headers: {}, statusCode: 200 },
+  });
+  assert.match(result.headers["content-type"].value, /^application\/linkset\+json/);
+  assert.equal(result.headers["access-control-allow-origin"].value, "*");
+  assert.equal(result.headers.link, undefined);
+});
+
+test("the ARD catalog and MCP server card are readable cross-origin", () => {
+  for (const uri of ["/.well-known/ai-catalog.json", "/.well-known/mcp/server-card.json"]) {
+    const result = responseHandler()({
+      request: request(uri),
+      response: { headers: {}, statusCode: 200 },
+    });
+    assert.equal(result.headers["access-control-allow-origin"].value, "*", uri);
+    assert.match(result.headers["content-type"].value, /^application\/json/, uri);
+  }
+});
+
+test("other extensionless discovery paths still map to index objects", () => {
+  const forwarded = requestHandler()({
+    request: request("/.well-known/oauth-authorization-server"),
+  }) as Request;
+  assert.equal(forwarded.uri, "/.well-known/oauth-authorization-server/index.html");
+});
+
+test("the viewer response function stays under the CloudFront 10 KB limit", () => {
+  assert.ok(Buffer.byteLength(viewerResponseCode("salih.dev")) < 10 * 1024);
+});
+
+test("a Markdown request for a post's .md alternate keeps that path on the render origin", () => {
+  const render = new Function(
+    `${viewerRenderRequestCode("salih.dev")}; return handler;`,
+  )() as (event: { request: Request }) => Request;
+
+  const direct = render({ request: request("/blog/static-astro.md", "text/markdown") });
+  assert.equal(direct.uri, "/blog/static-astro.md");
+
+  const negotiated = render({ request: request("/blog/static-astro/", "text/markdown") });
+  assert.equal(negotiated.uri, "/blog/static-astro.md");
 });
 
 test("rewrites a valid deck slide path to the talks/decks S3 key", () => {

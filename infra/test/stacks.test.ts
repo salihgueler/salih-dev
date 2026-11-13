@@ -267,7 +267,8 @@ test("includes agent-friendly edge behavior", () => {
 
   assert.match(joinedCode, /text\/markdown/);
   assert.match(joinedCode, /Content-Signal|canonical/);
-  assert.match(joinedCode, /api\/catalog\.json/);
+  assert.match(joinedCode, /api-catalog/);
+  assert.match(joinedCode, /api\/openapi\.json/);
   delivery.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
     ResponseHeadersPolicyConfig: Match.objectLike({
       CustomHeadersConfig: {
@@ -289,9 +290,10 @@ test("exposes exactly the IAM-authorized content and talk routes with shared thr
     string,
     SynthResource
   >;
-  const routeProperties = Object.values(routes).map(
-    (resource) => resource.Properties,
-  );
+  const routeProperties = Object.values(routes)
+    .map((resource) => resource.Properties)
+    // The public MCP routes have their own test below.
+    .filter((properties) => !String(properties.RouteKey).endsWith(" /mcp"));
 
   assert.deepEqual(
     routeProperties.map((properties) => properties.RouteKey).sort(),
@@ -335,6 +337,78 @@ test("exposes exactly the IAM-authorized content and talk routes with shared thr
     >,
   )[0];
   assert.ok(!("RouteSettings" in stage.Properties));
+});
+
+test("serves a public, read-only, throttled MCP server at /mcp", () => {
+  const { delivery } = createStacks();
+  const routes = Object.values(
+    delivery.findResources("AWS::ApiGatewayV2::Route") as Record<string, SynthResource>,
+  )
+    .map((resource) => resource.Properties)
+    .filter((properties) => String(properties.RouteKey).endsWith(" /mcp"));
+
+  assert.deepEqual(routes.map((properties) => properties.RouteKey).sort(), [
+    "DELETE /mcp",
+    "GET /mcp",
+    "POST /mcp",
+  ]);
+  assert.ok(routes.every((properties) => properties.AuthorizationType === "NONE"));
+  delivery.hasResourceProperties("AWS::ApiGatewayV2::Api", {
+    Name: "salih-dev-mcp",
+  });
+
+  // The MCP function reads only public URLs: no S3, DynamoDB, or KMS grants.
+  const policies = Object.entries(delivery.findResources("AWS::IAM::Policy"))
+    .filter(([logicalId]) => logicalId.startsWith("McpFunction"))
+    .map(([, resource]) => JSON.stringify(resource.Properties));
+  for (const policy of policies) {
+    assert.doesNotMatch(policy, /s3:|dynamodb:|kms:/);
+  }
+
+  // CloudFront forwards no cookies to the MCP origin and caches nothing.
+  delivery.hasResourceProperties("AWS::CloudFront::OriginRequestPolicy", {
+    OriginRequestPolicyConfig: Match.objectLike({
+      Name: "salih-dev-mcp",
+      CookiesConfig: { CookieBehavior: "none" },
+    }),
+  });
+  delivery.hasResourceProperties("AWS::CloudFront::Distribution", {
+    DistributionConfig: Match.objectLike({
+      CacheBehaviors: Match.arrayWith([
+        Match.objectLike({
+          PathPattern: "/mcp",
+          AllowedMethods: Match.arrayWith(["POST"]),
+          ViewerProtocolPolicy: "redirect-to-https",
+        }),
+      ]),
+    }),
+  });
+});
+
+test("publishes DNS-AID records and signs the zone with DNSSEC", () => {
+  const { state } = createStacks();
+  state.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "_index._agents.salih.dev.",
+    Type: "SVCB",
+    ResourceRecords: ['1 salih.dev. mandatory="alpn,port" alpn="h3,h2" port=443'],
+  });
+  state.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "_mcp._agents.salih.dev.",
+    Type: "SVCB",
+  });
+  state.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "_catalog._agents.salih.dev.",
+    Type: "TXT",
+    ResourceRecords: ['"url=https://salih.dev/.well-known/ai-catalog.json"'],
+  });
+  state.hasResourceProperties("AWS::KMS::Key", {
+    KeySpec: "ECC_NIST_P256",
+    KeyUsage: "SIGN_VERIFY",
+  });
+  state.resourceCountIs("AWS::Route53::KeySigningKey", 1);
+  state.resourceCountIs("AWS::Route53::DNSSEC", 1);
+  // Deleting the key while the DS record is published breaks resolution.
+  state.hasResource("AWS::KMS::Key", { DeletionPolicy: "Retain" });
 });
 
 test("configures isolated talk functions, environments, and one-month logs", () => {
@@ -1008,8 +1082,9 @@ test("adds privacy-first analytics and low-cost monitoring", () => {
 
   // Monitoring: analytics widget, homepage checker, five content API functions,
   // comment moderation, the request-time render function, the reader-counts
-  // and comments APIs, operations dashboard, and no browser canary.
-  delivery.resourceCountIs("AWS::Lambda::Function", 11);
+  // and comments APIs, the public MCP server, operations dashboard, and no
+  // browser canary.
+  delivery.resourceCountIs("AWS::Lambda::Function", 12);
   const lambdaFunctions = delivery.findResources("AWS::Lambda::Function");
   const contentAllowLists = Object.values(lambdaFunctions)
     .map(

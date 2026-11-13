@@ -68,6 +68,12 @@ function handler(event) {
     return request;
   }
 
+  // The RFC 9727 API catalog is a file without an extension, so it is never
+  // mapped to an index object.
+  if (request.uri === "/.well-known/api-catalog") {
+    return request;
+  }
+
   if (request.uri.endsWith("/")) {
     request.uri += "index.html";
   } else {
@@ -124,7 +130,9 @@ function markdownAlternate(uri) {
   if (uri === "/") return "/index.md";
   if (uri === "/talks" || uri === "/talks/") return "/talks/index.md";
   if (uri === "/blog" || uri === "/blog/") return "/blog/index.md";
-  var match = uri.match(/^\\/(blog|categories|tags)\\/([^/]+)\\/?$/);
+  // [^/.] so a request that already names the ".md" alternate is left alone
+  // instead of becoming "<slug>.md.md".
+  var match = uri.match(/^\\/(blog|categories|tags)\\/([^/.]+)\\/?$/);
   return match ? "/" + match[1] + "/" + match[2] + ".md" : null;
 }
 
@@ -253,7 +261,7 @@ function handler(event) {
 export function viewerResponseCode(domainName: string): string {
   return `
 function representationPaths(uri) {
-  if (uri === "/index.html" || uri === "/index.md") {
+  if (uri === "/" || uri === "/index.html" || uri === "/index.md") {
     return { canonical: "/", markdown: "/index.md" };
   }
   if (uri === "/blog/index.html" || uri === "/blog/index.md") {
@@ -287,9 +295,40 @@ function representationPaths(uri) {
   return null;
 }
 
+// Discovery links every page advertises (RFC 8288): the RFC 9727 API catalog,
+// the OpenAPI description, and the site guide for agents.
+var DISCOVERY_LINKS =
+  "<https://${domainName}/.well-known/api-catalog>; rel=\\"api-catalog\\", " +
+  "<https://${domainName}/api/openapi.json>; rel=\\"service-desc\\"; type=\\"application/openapi+json\\", " +
+  "<https://${domainName}/llms.txt>; rel=\\"service-doc\\"; type=\\"text/plain\\"";
+
+// Discovery documents whose media type S3 cannot infer from the file name, or
+// that cross-origin agents and registries must be able to read.
+function discoveryHeaders(uri, headers) {
+  if (uri === "/.well-known/api-catalog") {
+    headers["content-type"] = {
+      value: "application/linkset+json; profile=\\"https://www.rfc-editor.org/info/rfc9727\\""
+    };
+    headers["access-control-allow-origin"] = { value: "*" };
+    return true;
+  }
+  if (uri === "/.well-known/ai-catalog.json" || uri === "/.well-known/mcp/server-card.json") {
+    headers["content-type"] = { value: "application/json; charset=utf-8" };
+    headers["access-control-allow-origin"] = { value: "*" };
+    return true;
+  }
+  return false;
+}
+
 function handler(event) {
   var response = event.response;
-  var paths = representationPaths(event.request.uri);
+  var uri = event.request.uri;
+
+  if (response.statusCode >= 200 && response.statusCode < 400 && discoveryHeaders(uri, response.headers)) {
+    return response;
+  }
+
+  var paths = representationPaths(uri);
 
   if (paths && response.statusCode >= 200 && response.statusCode < 400) {
     response.headers.vary = { value: "Accept" };
@@ -297,7 +336,7 @@ function handler(event) {
       value:
         "<https://${domainName}" + paths.canonical + ">; rel=\\"canonical\\"; type=\\"text/html\\", " +
         "<https://${domainName}" + paths.markdown + ">; rel=\\"alternate\\"; type=\\"text/markdown\\", " +
-        "<https://${domainName}/api/catalog.json>; rel=\\"service-desc\\"; type=\\"application/json\\""
+        DISCOVERY_LINKS
     };
   }
   return response;
