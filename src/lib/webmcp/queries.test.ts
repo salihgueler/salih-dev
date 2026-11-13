@@ -13,6 +13,7 @@ import {
   siteOverview,
   speakerKit,
 } from "./queries.ts";
+import { CONTENT_TOOLS } from "./content-tools.ts";
 import type { IndexedEvent, IndexedPost, IndexedTalk, SiteIndex } from "./site-index.ts";
 import { WEBMCP_TOOLS } from "./tool-catalog.ts";
 
@@ -251,8 +252,9 @@ test("the speaker kit ranks topics by talk count and lists bookings and contact 
 
 test("the discovery catalog lists exactly the tools the page registers", async () => {
   const source = await readFile(new URL("./register-tools.ts", import.meta.url), "utf8");
-  const registered = [...source.matchAll(/registerTool\(\{\s*name: "([^"]+)"/g)].map(
+  const pageTools = [...source.matchAll(/registerTool\(\{\s*name: "([^"]+)"/g)].map(
     (match) => match[1],
   );
+  const registered = [...CONTENT_TOOLS.map((tool) => tool.name), ...pageTools];
   assert.deepEqual(registered, WEBMCP_TOOLS.map((tool) => tool.name));
 });

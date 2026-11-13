@@ -39,3 +39,4 @@ User-agent: cohere-ai
 Disallow: /
 
 Sitemap: https://salih.dev/sitemap.xml
+Agentmap: https://salih.dev/.well-known/ai-catalog.json

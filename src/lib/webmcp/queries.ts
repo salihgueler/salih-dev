@@ -15,7 +15,7 @@ import type {
   IndexedPost,
   IndexedTalk,
   SiteIndex,
-} from "./site-index";
+} from "./site-index.js";
 
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 50;

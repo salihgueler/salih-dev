@@ -16,9 +16,9 @@
  * week still reports a finished event as past.
  */
 
-import type { SiteContent, SiteEvent } from "../../config/site-content-schema";
-import type { BlogPostData } from "../blog/schema";
-import type { TalkCardView } from "../talks/projection";
+import type { SiteContent, SiteEvent } from "../../config/site-content-schema.js";
+import type { BlogPostData } from "../blog/schema.js";
+import type { TalkCardView } from "../talks/projection.js";
 
 export const SITE_INDEX_VERSION = 2;
 

@@ -1067,3 +1067,46 @@ screen and the phones start empty and the talk goes back to slide 1. The
 rehearsal answers stay in the table under the old session.
 
 `npm run dev` still rehearses in one browser with no backend.
+
+## 15. Agent discovery: MCP server, DNS-AID and DNSSEC
+
+`SalihDevDelivery` serves the public read-only MCP server at
+`https://salih.dev/mcp` (HTTP API `salih-dev-mcp`, no authorizer, stage
+throttling 5 requests per second with a burst of 10). `SalihDevState` publishes
+the DNS-AID records and turns on DNSSEC signing for the zone.
+
+### Deploy
+
+Deploy both stacks (state first). After the delivery deploy, check the server:
+
+```sh
+curl -s https://salih.dev/mcp -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -c 300
+curl -sI https://salih.dev/ | grep -i '^link'
+curl -sI https://salih.dev/.well-known/api-catalog | grep -i 'content-type'
+```
+
+### Publish the DS record (manual, at Squarespace)
+
+Route 53 signs the zone as soon as the state stack deploys, but resolvers only
+validate it after the DS record is at the registrar. Until then nothing changes
+for visitors.
+
+1. Wait until `aws route53 get-dnssec --hosted-zone-id <HostedZoneId> --profile personal`
+   shows `"ServeSignature": "SIGNING"` and the key-signing key is `ACTIVE`.
+2. Copy the key-signing key's `DSRecord` value from that output (key tag,
+   algorithm 13, digest type 2, digest).
+3. In Squarespace Domains, open salih.dev, then DNS settings, then DNSSEC, and
+   add a DS record with those four values. This is a registrar change, so it
+   needs Salih's explicit approval like the nameserver change.
+4. Check the chain after the parent TTL passes:
+   `dig +dnssec salih.dev SOA @1.1.1.1` should show the `ad` flag.
+
+### Rollback, and the one thing never to do
+
+To turn DNSSEC off, remove the DS record at Squarespace first, wait at least
+the old DS TTL (48 hours is safe), and only then disable signing in Route 53.
+Never disable, delete or schedule deletion of the `DnssecSigningKey` KMS key
+while the DS record exists: validating resolvers would then return SERVFAIL
+for salih.dev and the whole site would disappear for them. The key is retained
+by CloudFormation for that reason. It costs about $1 per month.

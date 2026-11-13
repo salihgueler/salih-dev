@@ -10,6 +10,9 @@ import {
   type StackProps,
 } from "aws-cdk-lib";
 import * as acm from "aws-cdk-lib/aws-certificatemanager";
+import { AccessLogFormat } from "aws-cdk-lib/aws-apigateway";
+import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
@@ -828,6 +831,101 @@ export class SalihDevDeliveryStack extends Stack {
       viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
     };
 
+    // --- Public read-only MCP server (mcp-server feature) ---
+    // `POST /mcp` speaks MCP Streamable HTTP, statelessly, with the same
+    // read-only content tools the pages register through WebMCP. It reads only
+    // public site URLs, so the function has no S3 or DynamoDB grant.
+    //
+    // It sits behind an HTTP API rather than an OAC-signed Function URL: a
+    // Function URL behind OAC rejects POST bodies unless the caller sends
+    // `x-amz-content-sha256`, which MCP clients do not. The API has no
+    // authorizer because the content is public, and stage throttling plus a
+    // short timeout cap what an anonymous caller can spend.
+    const mcpLogGroup = new logs.LogGroup(this, "McpLogs", {
+      removalPolicy: RemovalPolicy.DESTROY,
+      retention: logs.RetentionDays.ONE_MONTH,
+    });
+    const mcpFunction = new NodejsFunction(this, "McpFunction", {
+      architecture: lambda.Architecture.ARM_64,
+      bundling: { minify: true, target: "node24" },
+      depsLockFilePath: path.resolve(__dirname, "../package-lock.json"),
+      entry: path.resolve(__dirname, "../functions/mcp.ts"),
+      environment: { SITE_URL: `https://${props.domainName}` },
+      logGroup: mcpLogGroup,
+      memorySize: 256,
+      projectRoot: path.resolve(__dirname, "../.."),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      timeout: Duration.seconds(10),
+    });
+    suppressBasicLambdaLoggingPolicy(mcpFunction, "one-month MCP execution logs");
+
+    const mcpApi = new apigwv2.HttpApi(this, "McpApi", {
+      apiName: "salih-dev-mcp",
+      createDefaultStage: false,
+      description: "Public read-only MCP server for salih.dev content.",
+    });
+    mcpApi.addRoutes({
+      integration: new HttpLambdaIntegration("McpIntegration", mcpFunction),
+      methods: [apigwv2.HttpMethod.POST, apigwv2.HttpMethod.GET, apigwv2.HttpMethod.DELETE],
+      path: "/mcp",
+    });
+    const mcpAccessLogs = new logs.LogGroup(this, "McpAccessLogs", {
+      removalPolicy: RemovalPolicy.DESTROY,
+      retention: logs.RetentionDays.ONE_MONTH,
+    });
+    new apigwv2.HttpStage(this, "McpStage", {
+      accessLogSettings: {
+        destination: new apigwv2.LogGroupLogDestination(mcpAccessLogs),
+        format: AccessLogFormat.custom(
+          JSON.stringify({
+            integrationError: "$context.integrationErrorMessage",
+            requestId: "$context.requestId",
+            routeKey: "$context.routeKey",
+            status: "$context.status",
+          }),
+        ),
+      },
+      autoDeploy: true,
+      httpApi: mcpApi,
+      stageName: "$default",
+      throttle: { burstLimit: 10, rateLimit: 5 },
+    });
+    NagSuppressions.addResourceSuppressions(
+      mcpApi,
+      [
+        {
+          id: "AwsSolutions-APIG4",
+          reason:
+            "The MCP server is a public, read-only interface to public site content, like the pages themselves. Stage throttling bounds anonymous use.",
+        },
+      ],
+      true,
+    );
+
+    const mcpBehavior: cloudfront.BehaviorOptions = {
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+      compress: true,
+      origin: new origins.HttpOrigin(
+        `${mcpApi.apiId}.execute-api.${Stack.of(this).region}.${Stack.of(this).urlSuffix}`,
+        { originSslProtocols: [cloudfront.OriginSslPolicy.TLS_V1_2] },
+      ),
+      originRequestPolicy: new cloudfront.OriginRequestPolicy(this, "McpOriginRequestPolicy", {
+        originRequestPolicyName: "salih-dev-mcp",
+        // Only what the protocol needs; no cookies reach the MCP origin.
+        cookieBehavior: cloudfront.OriginRequestCookieBehavior.none(),
+        headerBehavior: cloudfront.OriginRequestHeaderBehavior.allowList(
+          "Accept",
+          "Content-Type",
+          "MCP-Protocol-Version",
+          "Mcp-Session-Id",
+        ),
+        queryStringBehavior: cloudfront.OriginRequestQueryStringBehavior.none(),
+      }),
+      responseHeadersPolicy: responseHeaders,
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+    };
+
     const distribution = new cloudfront.Distribution(this, "Distribution", {
       additionalBehaviors: {
         // The render origin serves every route whose content lives in the
@@ -865,6 +963,8 @@ export class SalihDevDeliveryStack extends Stack {
         "/api/readers/*": readersBehavior,
         // Blog comments (comments feature).
         "/api/comments/*": commentsBehavior,
+        // Public read-only MCP server (mcp-server feature).
+        "/mcp": mcpBehavior,
       },
       certificate,
       defaultBehavior: {

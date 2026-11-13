@@ -65,9 +65,9 @@ export const capabilities: Capability[] = [
   {
     id: "mcp",
     category: "protocol-discovery",
-    status: "unavailable",
+    status: "available",
     endpoint: "/.well-known/mcp/server-card.json",
-    note: "No MCP transport is operated by this site.",
+    note: "A public, read-only MCP server at /mcp (Streamable HTTP, no authentication) offers the same tools as WebMCP.",
   },
   {
     id: "agent-skills",
@@ -87,8 +87,15 @@ export const capabilities: Capability[] = [
     id: "api-catalog",
     category: "protocol-discovery",
     status: "available",
-    endpoint: "/api/catalog.json",
-    note: "Catalog of public documents and protocol status.",
+    endpoint: "/.well-known/api-catalog",
+    note: "RFC 9727 API catalog linking the OpenAPI description, the MCP server card, and documentation. /api/catalog.json lists capabilities.",
+  },
+  {
+    id: "ai-catalog",
+    category: "protocol-discovery",
+    status: "available",
+    endpoint: "/.well-known/ai-catalog.json",
+    note: "Agentic Resource Discovery (ARD) manifest of the MCP server, WebMCP tools, OpenAPI description, and agent skill.",
   },
   {
     id: "oauth-authorization-server",
@@ -114,9 +121,8 @@ export const capabilities: Capability[] = [
   {
     id: "dns-aid",
     category: "protocol-discovery",
-    status: "unavailable",
-    endpoint: "/.well-known/dns-aid.json",
-    note: "A DNS record cannot be activated before deployment.",
+    status: "available",
+    note: "DNS-AID SVCB records at _index._agents.salih.dev and _mcp._agents.salih.dev, and an ARD TXT record at _catalog._agents.salih.dev. The zone is DNSSEC-signed once the DS record is published at the registrar.",
   },
   ...["x402", "mpp", "ucp", "acp"].map(
     (id): Capability => ({
