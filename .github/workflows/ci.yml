@@ -1,0 +1,64 @@
+name: CI
+
+# Tests only. Nothing here deploys or talks to AWS: there are no AWS credentials
+# in this workflow, and `cdk synth` runs offline from cdk.json's account context.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Lambda functions run on Node 24 (lambda.Runtime.NODEJS_24_X).
+  NODE_VERSION: "24"
+
+jobs:
+  site:
+    name: Site tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+      - run: npm run verify:build
+
+  infra:
+    name: Infrastructure build, tests and synth
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/package-lock.json
+      # The render Lambda bundle builds the Astro site, so synth needs the
+      # site's dependencies as well as the infra ones.
+      - run: npm ci
+      - run: npm ci
+        working-directory: infra
+      - run: npm run build
+        working-directory: infra
+      - run: npm test
+        working-directory: infra
+      - run: npm run synth
+        working-directory: infra
