@@ -8,7 +8,8 @@
     "synth": "cdk synth --strict",
     "diff": "cdk diff --strict",
     "deploy:state": "cdk deploy SalihDevState --strict",
-    "deploy:delivery": "cdk deploy SalihDevDelivery --strict"
+    "deploy:delivery": "cdk deploy SalihDevDelivery --strict",
+    "deploy:workshop": "cdk deploy SalihDevWorkshop --strict"
   },
   "dependencies": {
     "@aws-sdk/client-cloudfront": "3.1127.0",
