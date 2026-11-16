@@ -59,6 +59,9 @@ const workshop = new SalihDevWorkshopStack(app, "SalihDevWorkshop", {
   terminationProtection: true,
 });
 workshop.addStackDependency(state);
+// Its log delivery writes to the analytics bucket, whose policy (delivery
+// stack) must admit the workshop's delivery source first.
+workshop.addStackDependency(delivery);
 
 for (const stack of [state, delivery]) {
   Tags.of(stack).add("Application", "salih.dev");
