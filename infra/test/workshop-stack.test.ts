@@ -19,6 +19,20 @@ function createWorkshop() {
   return Template.fromStack(workshop);
 }
 
+test("pages are cross-origin isolated, so the full emulator build gets shared memory", () => {
+  const template = createWorkshop();
+  template.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
+    ResponseHeadersPolicyConfig: Match.objectLike({
+      CustomHeadersConfig: {
+        Items: Match.arrayWith([
+          { Header: "Cross-Origin-Opener-Policy", Value: "same-origin", Override: true },
+          { Header: "Cross-Origin-Embedder-Policy", Value: "require-corp", Override: true },
+        ]),
+      },
+    }),
+  });
+});
+
 test("the workshop bucket is private and only CloudFront reads it", () => {
   const template = createWorkshop();
   template.hasResourceProperties("AWS::S3::Bucket", {

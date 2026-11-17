@@ -170,6 +170,15 @@ export class SalihDevWorkshopStack extends Stack {
     });
 
     const responseHeaders = new cloudfront.ResponseHeadersPolicy(this, "ResponseHeaders", {
+      // Cross-origin isolation: the full emulator build runs threads on shared memory
+      // (SharedArrayBuffer), which browsers allow only on an isolated page. Every file the
+      // site loads is its own, so require-corp blocks nothing.
+      customHeadersBehavior: {
+        customHeaders: [
+          { header: "Cross-Origin-Opener-Policy", value: "same-origin", override: true },
+          { header: "Cross-Origin-Embedder-Policy", value: "require-corp", override: true },
+        ],
+      },
       securityHeadersBehavior: {
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
