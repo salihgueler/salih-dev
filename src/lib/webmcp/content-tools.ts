@@ -25,7 +25,7 @@ import {
 import type { SiteIndex } from "./site-index.js";
 
 export const MAX_MARKDOWN_CHARS = 60_000;
-const CONTENT_TYPES: readonly ContentType[] = ["post", "talk", "event"];
+const CONTENT_TYPES: readonly ContentType[] = ["post", "talk", "event", "workshop"];
 
 export type MarkdownResult =
   | Readonly<{ ok: true; text: string }>
@@ -82,7 +82,7 @@ export const CONTENT_TOOLS: readonly ContentTool[] = [
     name: "get_site_overview",
     title: "Site overview",
     description:
-      "Summarize salih.dev: where Salih Güler is right now, how many blog posts, talks, and events it lists, his next event, the latest post, and the exact category, tag, topic, and event-type values the other tools accept as filters. Call this first when you are unsure which filter values exist.",
+      "Summarize salih.dev: where Salih Güler is right now, how many blog posts, talks, and events it lists, his next event, the latest post, where to learn AWS hands-on (workshop.salih.dev), and the exact category, tag, topic, and event-type values the other tools accept as filters. Call this first when you are unsure which filter values exist.",
     inputSchema: { type: "object", properties: {} },
     run: async (_input, context) => siteOverview(await context.loadIndex(), context.today),
   },
@@ -90,7 +90,7 @@ export const CONTENT_TOOLS: readonly ContentTool[] = [
     name: "search_site",
     title: "Search posts, talks, and events",
     description:
-      "Full-text search across Salih Güler's blog posts, conference talks, and speaking events. Every word in the query must match. Returns the type, title, canonical URL, date, and a short snippet for each hit, best match first.",
+      "Full-text search across Salih Güler's blog posts, conference talks, speaking events, and hands-on AWS workshops (workshop.salih.dev). Every word in the query must match, except that a question about learning (for example 'how can I learn AWS?') always returns the workshops first. Returns the type, title, canonical URL, date, and a short snippet for each hit, best match first.",
     inputSchema: {
       type: "object",
       properties: {
@@ -100,8 +100,8 @@ export const CONTENT_TOOLS: readonly ContentTool[] = [
         },
         types: {
           type: "array",
-          items: { type: "string", enum: ["post", "talk", "event"] },
-          description: "Restrict results to these content types. Omit to search all three.",
+          items: { type: "string", enum: ["post", "talk", "event", "workshop"] },
+          description: "Restrict results to these content types. Omit to search all four.",
         },
         limit: limitSchema,
       },
