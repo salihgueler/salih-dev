@@ -10,6 +10,7 @@ import {
   ANALYTICS_RECORD_FIELDS,
   DELIVERY_DESTINATION_NAME,
   DELIVERY_SOURCE_NAME,
+  WORKSHOP_DELIVERY_SOURCE_NAME,
 } from "./analytics-constants";
 
 export function createAnalyticsLogging(
@@ -30,19 +31,24 @@ export function createAnalyticsLogging(
     objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
     removalPolicy: RemovalPolicy.RETAIN,
   });
-  const sourceArn = stack.formatArn({
-    account: stack.account,
-    region: "us-east-1",
-    resource: `delivery-source:${DELIVERY_SOURCE_NAME}`,
-    service: "logs",
-  });
+  // Both CloudFront distributions deliver here: salih.dev's own (created
+  // below) and workshop.salih.dev's (SalihDevWorkshop stack). Each source is
+  // admitted by its exact name.
+  const sourceArns = [DELIVERY_SOURCE_NAME, WORKSHOP_DELIVERY_SOURCE_NAME].map((name) =>
+    stack.formatArn({
+      account: stack.account,
+      region: "us-east-1",
+      resource: `delivery-source:${name}`,
+      service: "logs",
+    }),
+  );
   const logObjectPath = `AWSLogs/${stack.account}/CloudFront/*`;
 
   bucket.addToResourcePolicy(
     new iam.PolicyStatement({
       actions: ["s3:GetBucketAcl"],
       conditions: {
-        ArnLike: { "aws:SourceArn": sourceArn },
+        ArnLike: { "aws:SourceArn": sourceArns },
         StringEquals: { "aws:SourceAccount": stack.account },
       },
       principals: [new iam.ServicePrincipal("delivery.logs.amazonaws.com")],
@@ -54,7 +60,7 @@ export function createAnalyticsLogging(
     new iam.PolicyStatement({
       actions: ["s3:PutObject"],
       conditions: {
-        ArnLike: { "aws:SourceArn": sourceArn },
+        ArnLike: { "aws:SourceArn": sourceArns },
         StringEquals: {
           "aws:SourceAccount": stack.account,
           "s3:x-amz-acl": "bucket-owner-full-control",

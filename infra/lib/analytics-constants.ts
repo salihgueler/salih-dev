@@ -2,6 +2,8 @@ export const ANALYTICS_DATABASE_NAME = "salih_dev_analytics";
 export const ANALYTICS_TABLE_NAME = "cloudfront_access_logs";
 export const ANALYTICS_WORKGROUP_NAME = "salih-dev-analytics";
 export const DELIVERY_SOURCE_NAME = "salih-dev-cloudfront-access";
+/** The workshop.salih.dev distribution's log source (SalihDevWorkshop stack), same destination. */
+export const WORKSHOP_DELIVERY_SOURCE_NAME = "salih-dev-workshop-cloudfront-access";
 export const DELIVERY_DESTINATION_NAME = "salih-dev-cloudfront-s3";
 
 export const ANALYTICS_RECORD_FIELDS = [

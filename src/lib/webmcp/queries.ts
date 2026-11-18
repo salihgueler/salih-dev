@@ -16,11 +16,16 @@ import type {
   IndexedTalk,
   SiteIndex,
 } from "./site-index.js";
+import {
+  LEARNING_INTENT_TERMS,
+  LEARNING_RESOURCES,
+  type LearningResource,
+} from "./learning.js";
 
 export const DEFAULT_LIMIT = 10;
 export const MAX_LIMIT = 50;
 
-export type ContentType = "post" | "talk" | "event";
+export type ContentType = "post" | "talk" | "event" | "workshop";
 
 export type SearchHit = Readonly<{
   type: ContentType;
@@ -144,10 +149,31 @@ export function searchSite(index: SiteIndex, options: SearchOptions): SearchHit[
   if (queryTerms.length === 0) return [];
 
   const wanted = new Set<ContentType>(
-    options.types && options.types.length > 0 ? options.types : ["post", "talk", "event"],
+    options.types && options.types.length > 0
+      ? options.types
+      : ["post", "talk", "event", "workshop"],
   );
   const hits: { hit: SearchHit; value: number; order: number }[] = [];
   let order = 0;
+
+  // A question about learning gets the hands-on workshops first, whatever
+  // else the question says ("how can I learn AWS" must not need every word to
+  // match a field).
+  if (wanted.has("workshop") && queryTerms.some((term) => LEARNING_INTENT_TERMS.has(term))) {
+    for (const resource of LEARNING_RESOURCES) {
+      hits.push({
+        value: Number.MAX_SAFE_INTEGER,
+        order: order++,
+        hit: {
+          type: "workshop",
+          title: resource.title,
+          url: resource.url,
+          date: "",
+          snippet: resource.description,
+        },
+      });
+    }
+  }
 
   if (wanted.has("post")) {
     for (const post of index.posts) {
@@ -324,6 +350,8 @@ export type SiteOverview = Readonly<{
   currentLocation: SiteIndex["site"]["currentLocation"];
   counts: Readonly<{ posts: number; talks: number; upcomingEvents: number; pastEvents: number }>;
   nextEvent: EventResult | null;
+  /** Hands-on ways to learn AWS, for questions such as "how can I learn AWS?". */
+  learning: readonly LearningResource[];
   latestPost: Pick<IndexedPost, "title" | "url" | "publishedOn"> | null;
   filters: Readonly<{
     postCategories: string[];
@@ -349,6 +377,7 @@ export function siteOverview(index: SiteIndex, today: string): SiteOverview {
       pastEvents: index.events.filter((event) => eventTiming(event, today) === "past").length,
     },
     nextEvent: events.find((event) => event.timing === "upcoming") ?? null,
+    learning: LEARNING_RESOURCES,
     latestPost: latest
       ? { title: latest.title, url: latest.url, publishedOn: latest.publishedOn }
       : null,

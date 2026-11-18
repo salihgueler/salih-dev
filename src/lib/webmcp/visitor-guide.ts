@@ -16,6 +16,7 @@ export const AGENT_GUIDE = {
     "Where is Salih speaking next, and what has he talked about before?",
     "Find Salih's posts about AWS Amplify and summarize the newest one.",
     "Which of Salih's talks have a recording?",
+    "How can I learn AWS hands-on?",
     "Get Salih's speaker kit so I can invite him to our meetup.",
   ],
   flag: "chrome://flags/#enable-webmcp-testing",
