@@ -1062,6 +1062,7 @@ button:focus-visible {
   background: var(--ink);
 }
 
+.talk-presentation-link,
 .talk-source-link {
   display: inline-block;
   padding: 9px 15px;
@@ -1071,6 +1072,7 @@ button:focus-visible {
   text-decoration: none;
 }
 
+.talk-presentation-link:hover,
 .talk-source-link:hover {
   color: var(--paper);
   background: var(--ink);
@@ -1096,6 +1098,7 @@ button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .talk-filter-option,
   .talk-slides-link,
+  .talk-presentation-link,
   .talk-source-link {
     transition:
       color 160ms ease,
