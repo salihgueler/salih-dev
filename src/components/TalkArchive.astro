@@ -55,10 +55,36 @@ const resultMessage = formatResultMessage(
       </p>
     ) : (
       <Fragment>
-        <p class="talks-result" data-talks-result>
-          {resultMessage}
-        </p>
-        <div class="talk-list">
+        <div class="talks-toolbar">
+          <p class="talks-result" data-talks-result>
+            {resultMessage}
+          </p>
+          <div
+            class="talk-view-toggle"
+            role="group"
+            aria-label="Show talks as"
+            data-talk-view-toggle
+            hidden
+          >
+            <button
+              type="button"
+              class="talk-filter-option"
+              data-talk-view-option="list"
+              aria-pressed="true"
+            >
+              List
+            </button>
+            <button
+              type="button"
+              class="talk-filter-option"
+              data-talk-view-option="cards"
+              aria-pressed="false"
+            >
+              Cards
+            </button>
+          </div>
+        </div>
+        <div class="talk-list" data-talk-list data-talk-view="list">
           {archive.cards.map((card) => (
             <TalkCard card={card} />
           ))}
@@ -74,6 +100,42 @@ const resultMessage = formatResultMessage(
     )
   }
 </section>
+
+<script>
+  /*
+   * List / Cards view toggle.
+   *
+   * Progressive enhancement like the filter: the archive renders as a list in
+   * static HTML, and the toggle stays `hidden` until this script has installed
+   * its listener, so a script failure leaves the list in place. The choice is
+   * in-page state only: nothing is written to a URL, cookie or storage.
+   */
+  const toggle = document.querySelector<HTMLElement>("[data-talk-view-toggle]");
+  const list = document.querySelector<HTMLElement>("[data-talk-list]");
+
+  if (toggle !== null && list !== null) {
+    const options = [
+      ...toggle.querySelectorAll<HTMLButtonElement>("[data-talk-view-option]"),
+    ];
+
+    toggle.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>("[data-talk-view-option]");
+      if (button === null) return;
+      const view = button.dataset.talkViewOption === "cards" ? "cards" : "list";
+      list.dataset.talkView = view;
+      for (const option of options) {
+        option.setAttribute(
+          "aria-pressed",
+          option.dataset.talkViewOption === view ? "true" : "false",
+        );
+      }
+    });
+
+    toggle.hidden = false;
+  }
+</script>
 
 <style>
   /*

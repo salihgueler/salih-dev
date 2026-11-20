@@ -873,6 +873,72 @@ button:focus-visible {
   margin-top: 26px;
 }
 
+/*
+ * The result message and the List / Cards toggle share one row. The toggle is
+ * `hidden` until its script runs, so styling must not override `[hidden]`.
+ */
+.talks-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 30px;
+}
+
+.talks-toolbar .talks-result {
+  padding-top: 0;
+}
+
+.talk-view-toggle:not([hidden]) {
+  display: flex;
+}
+
+.talk-view-toggle .talk-filter-option + .talk-filter-option {
+  margin-left: -1px;
+}
+
+/*
+ * Cards view: the same entries in a responsive grid. Each card stacks the
+ * title, the metadata as a wrapping row, the actions and, last, the video.
+ */
+.talk-list[data-talk-view="cards"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
+}
+
+.talk-list[data-talk-view="cards"] .talk-card:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px 24px;
+  border: var(--rule);
+}
+
+.talk-list[data-talk-view="cards"] .talk-title {
+  max-width: none;
+  font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+}
+
+.talk-list[data-talk-view="cards"] .talk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  order: 0;
+  column-gap: 28px;
+  row-gap: 14px;
+  margin: 18px 0 0;
+}
+
+.talk-list[data-talk-view="cards"] .talk-actions {
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.talk-list[data-talk-view="cards"] .talk-video {
+  max-width: 100%;
+  margin-top: 18px;
+}
+
 .talk-card:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(180px, 0.28fr) minmax(0, 1fr);
@@ -996,6 +1062,7 @@ button:focus-visible {
   background: var(--ink);
 }
 
+.talk-presentation-link,
 .talk-source-link {
   display: inline-block;
   padding: 9px 15px;
@@ -1005,6 +1072,7 @@ button:focus-visible {
   text-decoration: none;
 }
 
+.talk-presentation-link:hover,
 .talk-source-link:hover {
   color: var(--paper);
   background: var(--ink);
@@ -1030,6 +1098,7 @@ button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
   .talk-filter-option,
   .talk-slides-link,
+  .talk-presentation-link,
   .talk-source-link {
     transition:
       color 160ms ease,
