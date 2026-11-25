@@ -4,6 +4,7 @@ import { App, Aspects, Tags } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 
 import { SalihDevDeliveryStack } from "../lib/delivery-stack";
+import { SalihDevSamplesStack } from "../lib/samples-stack";
 import { SalihDevStateStack } from "../lib/state-stack";
 import { SalihDevWorkshopStack } from "../lib/workshop-stack";
 
@@ -69,5 +70,17 @@ for (const stack of [state, delivery]) {
 }
 Tags.of(workshop).add("Application", "workshop.salih.dev");
 Tags.of(workshop).add("ManagedBy", "AWS CDK");
+
+// samples.salih.dev: the AWS CDK Blocks samples page. Its own stack, like the
+// workshop, so deploying it never touches the site's distribution.
+const samples = new SalihDevSamplesStack(app, "SalihDevSamples", {
+  domainName,
+  env,
+  hostedZone: state.hostedZone,
+  terminationProtection: true,
+});
+samples.addStackDependency(state);
+Tags.of(samples).add("Application", "samples.salih.dev");
+Tags.of(samples).add("ManagedBy", "AWS CDK");
 
 Aspects.of(app).add(new AwsSolutionsChecks({ verbose: true }));
