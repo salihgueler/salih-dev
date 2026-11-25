@@ -6,6 +6,12 @@
   --soft: #efefea;
   --line: #1e1e1a;
   --accent: #b83b23;
+  /* Shared with samples.salih.dev: the selected-filter fill and card bands. */
+  --signal: #f2c200;
+  --band-conference: #1f4e79;
+  --band-workshop: #2f6b4f;
+  --band-session: #a63d26;
+  --band-other: #474f56;
   --max-width: 1500px;
   --page-gutter: clamp(18px, 4vw, 64px);
   --rule: 1px solid var(--line);
@@ -829,24 +835,29 @@ button:focus-visible {
   background: var(--soft);
 }
 
+/*
+ * The selected option is a signal-yellow block in bold ink, matching
+ * samples.salih.dev, so the selected state is a fill and a weight change
+ * rather than color alone.
+ */
 .talk-filter-option[aria-pressed="true"] {
   border-color: var(--ink);
-  color: var(--paper);
-  background: var(--ink);
+  color: var(--ink);
+  background: var(--signal);
+  font-weight: 700;
 }
 
 /*
- * The selected option reads as an inverted block carrying an accent rule, so
- * the selected state is a fill and a shape change rather than color alone.
+ * Each filter row starts with its name. The group's own aria-label already
+ * names it for assistive technology, so the visible label is aria-hidden.
  */
-.talk-filter-option[aria-pressed="true"]::after {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: var(--accent);
-  content: "";
+.talk-filter-label {
+  align-self: center;
+  min-width: 8.5rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 
 .talk-archive {
@@ -911,9 +922,36 @@ button:focus-visible {
 .talk-list[data-talk-view="cards"] .talk-card:not([hidden]) {
   display: flex;
   flex-direction: column;
-  padding: 22px 20px 24px;
+  padding: 0 20px 24px;
   border: var(--rule);
 }
+
+/*
+ * The band runs edge to edge across the top of a card, coloured by the
+ * talk's first event type, as samples.salih.dev colours each app. It only
+ * shows in the cards view; the list view keeps its metadata rail.
+ */
+.talk-band {
+  display: none;
+}
+
+.talk-list[data-talk-view="cards"] .talk-band {
+  --band: var(--band-other);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -20px 20px;
+  padding: 10px 20px;
+  color: #fff;
+  background: var(--band);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.talk-card[data-talk-band="conference"] .talk-band { --band: var(--band-conference); }
+.talk-card[data-talk-band="workshop"] .talk-band { --band: var(--band-workshop); }
+.talk-card[data-talk-band="session"] .talk-band { --band: var(--band-session); }
 
 .talk-list[data-talk-view="cards"] .talk-title {
   max-width: none;
