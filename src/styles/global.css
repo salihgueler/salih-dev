@@ -1017,6 +1017,134 @@ button:focus-visible {
   margin-top: 18px;
 }
 
+/*
+ * List view: one compact row per talk, as the samples.salih.dev list. A
+ * coloured swatch (the cards band with its text hidden) runs down the left,
+ * then the title over a muted event, date and place line and the tags, with
+ * the buttons on the right. A video drops below the row.
+ */
+.talk-list[data-talk-view="list"] .talk-card:not([hidden]) {
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 20px;
+  row-gap: 0;
+  padding: 16px 0;
+}
+
+.talk-list[data-talk-view="list"] .talk-band {
+  display: block;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  /* The kind rules set --band; this rule must not, or it would win over them. */
+  background: var(--band, var(--band-other));
+}
+
+.talk-list[data-talk-view="list"] .talk-band > span {
+  display: none;
+}
+
+.talk-list[data-talk-view="list"] .talk-title {
+  grid-column: 2;
+  grid-row: 1;
+  max-width: none;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+/*
+ * Event, date and place sit on one muted line, then a flex break (the
+ * ::after item) puts the event-type and topic tags on the line below.
+ */
+.talk-list[data-talk-view="list"] .talk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  grid-row: 2;
+  order: 0;
+  gap: 8px 0;
+  margin: 4px 0 0;
+}
+
+.talk-list[data-talk-view="list"] .talk-meta::after {
+  content: "";
+  order: 2;
+  flex-basis: 100%;
+}
+
+.talk-list[data-talk-view="list"] [data-talk-meta="event"],
+.talk-list[data-talk-view="list"] [data-talk-meta="date"],
+.talk-list[data-talk-view="list"] [data-talk-meta="location"] {
+  order: 1;
+}
+
+.talk-list[data-talk-view="list"] [data-talk-meta="event-types"],
+.talk-list[data-talk-view="list"] [data-talk-meta="topics"] {
+  order: 3;
+  margin-right: 6px;
+}
+
+.talk-list[data-talk-view="list"] [data-talk-meta="date"]::before,
+.talk-list[data-talk-view="list"] [data-talk-meta="location"]::before {
+  content: "·";
+  padding: 0 0.6em;
+  color: var(--muted);
+}
+
+.talk-list[data-talk-view="list"] .talk-meta-item {
+  display: flex;
+  align-items: baseline;
+}
+
+.talk-list[data-talk-view="list"] [data-talk-meta] dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.talk-list[data-talk-view="list"] .talk-meta dd,
+.talk-list[data-talk-view="list"] .talk-meta time {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.talk-list[data-talk-view="list"] .talk-meta .talk-event-link {
+  color: var(--ink);
+}
+
+.talk-list[data-talk-view="list"] .talk-tags,
+.talk-list[data-talk-view="list"] .talk-topic-tags {
+  margin: 0;
+}
+
+/* Event types read as the samples service tags: filled ink. */
+.talk-list[data-talk-view="list"] .talk-tag {
+  color: var(--paper);
+  background: var(--ink);
+  font-weight: 700;
+}
+
+.talk-list[data-talk-view="list"] .talk-topic-tag {
+  color: var(--ink);
+}
+
+.talk-list[data-talk-view="list"] .talk-actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.talk-list[data-talk-view="list"] .talk-video {
+  grid-column: 2 / -1;
+  grid-row: 3;
+  margin-top: 16px;
+}
+
 .talk-card:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(180px, 0.28fr) minmax(0, 1fr);
@@ -1387,5 +1515,40 @@ button:focus-visible {
 
   .talk-archive {
     padding-bottom: 68px;
+  }
+}
+
+/* Narrow list rows: the buttons move under the tags, as on samples. */
+@media (max-width: 980px) {
+  .talk-list[data-talk-view="list"] .talk-card:not([hidden]) {
+    grid-template-columns: 10px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .talk-list[data-talk-view="list"] .talk-actions {
+    grid-column: 2;
+    grid-row: 3;
+    justify-content: flex-start;
+    margin-top: 12px;
+  }
+
+  .talk-list[data-talk-view="list"] .talk-video {
+    grid-column: 2;
+    grid-row: 4;
+  }
+
+  /* The meta line wraps here, so a dot could start a line: use gaps instead. */
+  .talk-list[data-talk-view="list"] .talk-meta {
+    gap: 6px 1.2em;
+  }
+
+  .talk-list[data-talk-view="list"] [data-talk-meta="event-types"],
+  .talk-list[data-talk-view="list"] [data-talk-meta="topics"] {
+    margin-right: 0;
+  }
+
+  .talk-list[data-talk-view="list"] [data-talk-meta="date"]::before,
+  .talk-list[data-talk-view="list"] [data-talk-meta="location"]::before {
+    content: none;
   }
 }
