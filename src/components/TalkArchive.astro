@@ -70,7 +70,7 @@ const resultMessage = formatResultMessage(
               type="button"
               class="talk-filter-option"
               data-talk-view-option="list"
-              aria-pressed="true"
+              aria-pressed="false"
             >
               List
             </button>
@@ -78,13 +78,13 @@ const resultMessage = formatResultMessage(
               type="button"
               class="talk-filter-option"
               data-talk-view-option="cards"
-              aria-pressed="false"
+              aria-pressed="true"
             >
               Cards
             </button>
           </div>
         </div>
-        <div class="talk-list" data-talk-list data-talk-view="list">
+        <div class="talk-list" data-talk-list data-talk-view="cards">
           {archive.cards.map((card) => (
             <TalkCard card={card} />
           ))}
