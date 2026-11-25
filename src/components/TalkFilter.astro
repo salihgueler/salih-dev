@@ -64,16 +64,18 @@ const options: readonly (TalkAllFilterOption | TalkFilterOption)[] = [
         aria-label="Filter talks by event type"
       >
         <span class="talk-filter-label" aria-hidden="true">Event type</span>
-        {options.map((option) => (
-          <button
-            type="button"
-            class="talk-filter-option"
-            data-talk-filter-option={option.id}
-            aria-pressed={option.id === allTalksOption.id ? "true" : "false"}
-          >
-            {option.label}
-          </button>
-        ))}
+        <div class="talk-filter-options">
+          {options.map((option) => (
+            <button
+              type="button"
+              class="talk-filter-option"
+              data-talk-filter-option={option.id}
+              aria-pressed={option.id === allTalksOption.id ? "true" : "false"}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
       {topicFilterOptions.length > 0 && (
         <div
@@ -82,16 +84,18 @@ const options: readonly (TalkAllFilterOption | TalkFilterOption)[] = [
           aria-label="Filter talks by topic"
         >
           <span class="talk-filter-label" aria-hidden="true">Topics</span>
-          {topicFilterOptions.map((option) => (
-            <button
-              type="button"
-              class="talk-filter-option"
-              data-talk-filter-option={option.id}
-              aria-pressed="false"
-            >
-              {option.label}
-            </button>
-          ))}
+          <div class="talk-filter-options">
+            {topicFilterOptions.map((option) => (
+              <button
+                type="button"
+                class="talk-filter-option"
+                data-talk-filter-option={option.id}
+                aria-pressed="false"
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

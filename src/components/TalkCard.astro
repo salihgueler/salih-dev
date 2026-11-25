@@ -116,21 +116,21 @@ const bandKind = knownBandKinds.has(firstKind) ? firstKind : "other";
   </div>
   <h2 class="talk-title">{card.title}</h2>
   <dl class="talk-meta">
-    <div class="talk-meta-item">
+    <div class="talk-meta-item" data-talk-meta="event">
       <dt>Event</dt>
       <dd>
         <a class="talk-event-link" href={card.eventUrl}>{card.eventName}</a>
       </dd>
     </div>
-    <div class="talk-meta-item">
+    <div class="talk-meta-item" data-talk-meta="date">
       <dt>Date</dt>
       <dd><time datetime={card.date}>{card.displayDate}</time></dd>
     </div>
-    <div class="talk-meta-item">
+    <div class="talk-meta-item" data-talk-meta="location">
       <dt>Location</dt>
       <dd>{card.location}</dd>
     </div>
-    <div class="talk-meta-item">
+    <div class="talk-meta-item" data-talk-meta="event-types">
       <dt>Event types</dt>
       <dd>
         <ul class="talk-tags">
@@ -140,7 +140,7 @@ const bandKind = knownBandKinds.has(firstKind) ? firstKind : "other";
     </div>
     {
       card.topicTags.length > 0 && (
-        <div class="talk-meta-item">
+        <div class="talk-meta-item" data-talk-meta="topics">
           <dt>Topics</dt>
           <dd>
             <ul class="talk-topic-tags">
