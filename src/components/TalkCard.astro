@@ -85,6 +85,16 @@ const eventTypeIds = card.eventTypeIds.join(" ");
  * topical-tag axis. Never author text, and never mixed with `eventTypeIds`.
  */
 const topicTagIds = card.topicTagIds.join(" ");
+
+/**
+ * The cards-view band: every event type joined, coloured by the first known
+ * kind. Unknown kinds fall back to the neutral band, so a new event type never
+ * reaches a CSS selector as author text.
+ */
+const bandLabel = card.tags.map((tag) => tag.label).join(" · ");
+const knownBandKinds = new Set(["conference", "workshop", "session"]);
+const firstKind = card.tags[0]?.comparisonKey ?? "";
+const bandKind = knownBandKinds.has(firstKind) ? firstKind : "other";
 ---
 
 <article
@@ -93,7 +103,17 @@ const topicTagIds = card.topicTagIds.join(" ");
   data-talk-id={card.id}
   data-talk-event-types={eventTypeIds}
   data-talk-topic-tags={topicTagIds}
+  data-talk-band={bandKind}
 >
+  {/*
+    Cards view only: a coloured band naming the event type and date. It
+    repeats the metadata below for sighted readers, so it is hidden from
+    assistive technology and the list view hides it with CSS.
+  */}
+  <div class="talk-band" aria-hidden="true">
+    <span>{bandLabel}</span>
+    <span>{card.displayDate}</span>
+  </div>
   <h2 class="talk-title">{card.title}</h2>
   <dl class="talk-meta">
     <div class="talk-meta-item">
