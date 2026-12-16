@@ -19,7 +19,9 @@ const region =
   "us-east-1";
 
 if (!account) {
-  throw new Error("Set selectedAccount in cdk.json before synthesizing salih.dev.");
+  throw new Error(
+    "Set CDK_DEFAULT_ACCOUNT (for example from aws sts get-caller-identity) before synthesizing salih.dev.",
+  );
 }
 if (region !== "us-east-1") {
   throw new Error(
