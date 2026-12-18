@@ -240,8 +240,10 @@ protected; deleting a CDK stack does not delete retained content.
 The content API accepts SigV4 requests only from:
 
 ```text
-arn:aws:iam::018525129316:root
+arn:aws:iam::<SALIH_DEV_ACCOUNT_ID>:root
 ```
+
+Set `SALIH_DEV_ACCOUNT_ID` in your shell to the account ID before running `./redeploy`. It is not stored in the repository.
 
 This root-only model was explicitly chosen for the personal account. Keep root
 MFA enabled, use short-lived `aws login` credentials, and never create a root
@@ -252,7 +254,7 @@ aws login --profile personal
 aws sts get-caller-identity --profile personal
 ```
 
-The caller ARN must be `arn:aws:iam::018525129316:root`. Export the temporary
+The caller ARN must be `arn:aws:iam::${SALIH_DEV_ACCOUNT_ID}:root`. Export the temporary
 session into the current shell for curl signing:
 
 ```sh

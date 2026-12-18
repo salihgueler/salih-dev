@@ -1,7 +1,8 @@
 name: CI
 
 # Tests only. Nothing here deploys or talks to AWS: there are no AWS credentials
-# in this workflow, and `cdk synth` runs offline from cdk.json's account context.
+# in this workflow. `cdk synth` gets its offline account context from the
+# SALIH_DEV_CI_CD environment's SALIH_DEV_ACCOUNT_ID variable.
 
 on:
   pull_request:
@@ -42,6 +43,10 @@ jobs:
     name: Infrastructure build, tests and synth
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    environment: SALIH_DEV_CI_CD
+    env:
+      CDK_DEFAULT_ACCOUNT: ${{ vars.SALIH_DEV_ACCOUNT_ID }}
+      CDK_DEFAULT_REGION: us-east-1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
